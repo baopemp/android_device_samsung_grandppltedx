@@ -72,48 +72,8 @@ def make_cpio_entry(name, content_bytes, mode=0o100644, ino=90000):
         buf.append(0)
     return bytes(buf)
 
-fstab = (
-    "/dev/block/mmcblk0p26  /system  ext4  ro  wait\n"
-    "/dev/block/mmcblk0p29  /data    ext4  noatime,nosuid,nodev,noauto_da_alloc  wait\n"
-    "/dev/block/mmcblk0p27  /cache   ext4  noatime,nosuid,nodev,noauto_da_alloc  wait\n"
-).encode('ascii')
-
-init_mt6735 = (
-    "on early-init\n"
-    "    loglevel 7\n"
-    "    mkdir /mnt/shell/emulated 0700 shell shell\n"
-    "    mkdir /storage/emulated 0555 root root\n"
-    "    export EXTERNAL_STORAGE /storage/emulated/legacy\n"
-    "    export EMULATED_STORAGE_SOURCE /mnt/shell/emulated\n"
-    "    export EMULATED_STORAGE_TARGET /storage/emulated\n"
-    "    symlink /storage/emulated/legacy /sdcard\n"
-    "    symlink /storage/emulated/legacy /mnt/sdcard\n"
-    "    symlink /storage/emulated/legacy /storage/sdcard0\n\n"
-    "on fs\n"
-    "    mount_all /fstab.mt6735\n\n"
-    "on post-fs\n"
-    "    export LD_PRELOAD /system/lib/libshim_kitkat.so\n\n"
-    "on post-fs-data\n"
-    "    mkdir /data/media 0770 media_rw media_rw\n"
-    "    setprop vold.post_fs_data_done 1\n\n"
-    "on boot\n"
-    "    chmod 0666 /dev/ion\n"
-    "    chmod 0666 /dev/mali0\n"
-    "    chmod 0666 /dev/graphics/fb0\n"
-    "    chmod 0666 /sys/class/leds/lcd-backlight/brightness\n"
-    "    write /sys/class/graphics/fb0/blank 0\n"
-    "    write /sys/class/leds/lcd-backlight/brightness 200\n"
-    "    setprop ro.sf.lcd_density 240\n"
-    "    setprop debug.sf.hw 1\n"
-    "    setprop ro.adb.secure 0\n"
-    "    setprop persist.sys.usb.config mtp,adb\n"
-    "    write /sys/class/android_usb/android0/enable 0\n"
-    "    write /sys/class/android_usb/android0/idVendor 04e8\n"
-    "    write /sys/class/android_usb/android0/idProduct 6860\n"
-    "    write /sys/class/android_usb/android0/functions adb\n"
-    "    write /sys/class/android_usb/android0/enable 1\n"
-    "    start adbd\n"
-).encode('ascii')
+fstab = open(r'D:\stuff\AGENT\grandppltedx-rom\cm11-build\rootdir\fstab.mt6735', 'rb').read().replace(b'\r\n', b'\n')
+init_mt6735 = open(r'D:\stuff\AGENT\grandppltedx-rom\cm11-build\rootdir\init.mt6735.rc', 'rb').read().replace(b'\r\n', b'\n')
 
 entries_bytes.extend(make_cpio_entry('fstab.mt6735', fstab, mode=0o100640, ino=90001))
 entries_bytes.extend(make_cpio_entry('init.mt6735.rc', init_mt6735, mode=0o100750, ino=90002))

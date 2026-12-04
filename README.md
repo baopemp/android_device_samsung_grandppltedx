@@ -15,12 +15,12 @@ This tree is built from scratch for `cm-11.0` rather than forked 1:1 from newer 
 * Hardware-accelerated Mali-T720 graphics (`EGL 1.4 Midgard-r7p0-02rel0`, `OpenGL ES 3.1`, HWUI `OpenGLRenderer` with `USE_OPENGL_RENDERER := true` and `ro.opengles.version=196608`).
 * Tear-free `60 fps` display presentation (`hwcomposer.mt6735.so` with cached-ION `libion.so`, NEON 64-byte burst copy, synchronous `FBIOPAN_DISPLAY`, and `FBIOBLANK` sleep/wake).
 * Backlight brightness slider and sleep backlight power-off (`lights.mt6735.so` driving `/sys/class/leds/lcd-backlight/brightness`).
+* Internal storage FUSE daemon (`/sdcard`, `3.9 GB` / `3.8 GB` free, read/write), USB `mtp,adb`, `512 MB` ZRAM swap (`/dev/block/zram0`), and `power.mt6735.so` interactive CPU touch-boost HAL.
 * Touchscreen (`sec_touchscreen` / `bt541_ts`) and all hardware keys (`HOME`, `BACK`, `APP_SWITCH` Recents via `keylayout/sec_touchscreen.kl`, `VOLUME`, `POWER`).
 * Battery/charging telemetry (`s2mu005`) and vibrator sysfs.
 
 ## Work In Progress
 
-* Internal storage FUSE daemon (`/sdcard`) and USB MTP.
 * MediaTek WMT combo chip (Wi-Fi, Bluetooth, GPS).
 * Primary ALSA audio HAL and `audio_policy.conf`.
 * Sensors (`accelerometer_sensor`, `proximity_sensor`), cellular RIL, hardware video codecs (`Vcodec`), and camera.

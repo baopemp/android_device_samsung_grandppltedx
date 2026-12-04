@@ -1,3 +1,4 @@
 /dev/block/mmcblk0p26  /system  ext4  ro  wait
 /dev/block/mmcblk0p29  /data    ext4  noatime,nosuid,nodev,noauto_da_alloc  wait
 /dev/block/mmcblk0p27  /cache   ext4  noatime,nosuid,nodev,noauto_da_alloc  wait
+/dev/block/zram0       none     swap  defaults  zramsize=536870912
