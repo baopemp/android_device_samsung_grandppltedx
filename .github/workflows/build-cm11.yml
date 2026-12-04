@@ -91,4 +91,5 @@ jobs:
             cm11/out/target/product/grandppltedx/system.img
             cm11/out/target/product/grandppltedx/system/lib/libhwui.so
             cm11/out/target/product/grandppltedx/system/lib/libandroid_runtime.so
+            cm11/out/target/product/grandppltedx/system/framework/framework-res.apk
           if-no-files-found: warn
