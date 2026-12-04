@@ -2,4 +2,4 @@
 /dev/block/mmcblk0p29  /data    ext4  noatime,nosuid,nodev,noauto_da_alloc  wait
 /dev/block/mmcblk0p27  /cache   ext4  noatime,nosuid,nodev,noauto_da_alloc  wait
 /dev/block/zram0       none     swap  defaults  zramsize=536870912
-/devices/mtk-msdc.0/11240000.msdc1/mmc_host*  auto  auto  defaults  voldmanaged=sdcard1:auto
+/devices/mtk-msdc.0/11240000.msdc1/mmc_host/mmc1  auto  auto  defaults  voldmanaged=sdcard1:auto

@@ -5,6 +5,8 @@ on init
     mkdir /mnt/shell 0700 shell shell
     mkdir /mnt/shell/emulated 0700 shell shell
     mkdir /storage/emulated 0555 root root
+    mount tmpfs tmpfs /storage/emulated mode=0755,gid=1028
+    mkdir /storage/emulated/0 0755 root root
     mkdir /mnt/media_rw/sdcard1 0700 media_rw media_rw
     mkdir /storage/sdcard1 0700 root root
     export EXTERNAL_STORAGE /storage/emulated/legacy
