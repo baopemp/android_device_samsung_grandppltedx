@@ -16,14 +16,15 @@ jobs:
 
       - name: Compile libshim_kitkat.so, libdpframework.so, libion.so
         run: |
-          mkdir -p out
+          mkdir -p out stub
           CFLAGS="-march=armv7-a -mfloat-abi=softfp -mfpu=vfpv3-d16 -marm -fPIC -O2 -shared -nostdlib -fno-stack-protector -Wl,--hash-style=sysv -Wl,--unresolved-symbols=ignore-all"
-          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libshim_kitkat.so -o out/libshim_kitkat.so shim/shim_kitkat.c
+          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libc.so -x c - -o stub/libc.so <<< "void __stub_libc(void) {}"
+          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libdl.so -x c - -o stub/libdl.so <<< "void __stub_libdl(void) {}"
+          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libshim_kitkat.so -o out/libshim_kitkat.so shim/shim_kitkat.c -Lstub -Wl,--no-as-needed -lc -ldl
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libdpframework.so -o out/libdpframework.so shim/dpframework_stub.c
-          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libion.so -o out/libion.so shim/ion_compat.c
+          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libion.so -o out/libion.so shim/ion_compat.c -Lstub -Wl,--no-as-needed -lc
           arm-linux-gnueabi-readelf -d out/libshim_kitkat.so
-          arm-linux-gnueabi-nm -D --undefined-only out/libshim_kitkat.so
-          arm-linux-gnueabi-nm -D --undefined-only out/libion.so
+          arm-linux-gnueabi-readelf -d out/libion.so
           ls -la out/
 
       - name: Upload shim artifacts
