@@ -67,6 +67,9 @@ static void neon_memcpy_fast(void *dst, const void *src, size_t n) {
 #define FBIOPUT_VSCREENINFO 0x4601
 #define FBIOGET_FSCREENINFO 0x4602
 #define FBIOPAN_DISPLAY     0x4606
+#define FBIOBLANK           0x4611
+#define FB_BLANK_UNBLANK    0
+#define FB_BLANK_POWERDOWN  4
 
 struct fb_bitfield {
     uint32_t offset;
@@ -233,30 +236,18 @@ struct fb_hwc_ctx {
     const hwc_procs_t *procs;
     volatile int vsync_enabled;
     volatile int stop_thread;
+    volatile int is_blanked;
     uint32_t swap_idx;
-    int pan_pipe[2];
 };
 
 static void *vsync_loop(void *arg) {
     struct fb_hwc_ctx *ctx = (struct fb_hwc_ctx *)arg;
-    struct pollfd_k pfd;
-    pfd.fd = ctx->pan_pipe[0];
-    pfd.events = POLLIN;
+    struct pollfd_k dummy;
+    dummy.fd = -1;
+    dummy.events = 0;
     while (!ctx->stop_thread) {
-        pfd.revents = 0;
-        int ret = poll(&pfd, 1, 16);
-        if (ret > 0 && (pfd.revents & POLLIN)) {
-            uint32_t yoff = 0;
-            uint32_t got = 0;
-            while (read(ctx->pan_pipe[0], &yoff, sizeof(yoff)) == (long)sizeof(yoff)) {
-                got = 1;
-            }
-            if (got) {
-                ctx->vinfo.yoffset = yoff;
-                ioctl(ctx->fb_fd, FBIOPAN_DISPLAY, &ctx->vinfo);
-            }
-        }
-        if (ctx->vsync_enabled && ctx->procs && ctx->procs->vsync) {
+        poll(&dummy, 0, 16);
+        if (ctx->vsync_enabled && !ctx->is_blanked && ctx->procs && ctx->procs->vsync) {
             struct timespec_k now;
             clock_gettime(CLOCK_MONOTONIC, &now);
             int64_t ts = (int64_t)now.tv_sec * 1000000000LL + (int64_t)now.tv_nsec;
@@ -314,12 +305,8 @@ static int hwc_set(hwc_composer_device_1_t *dev, size_t numDisplays, hwc_display
                     }
                 }
                 ctx->gralloc->unlock(ctx->gralloc, layer->handle);
-                if (ctx->pan_pipe[1] >= 0) {
-                    write(ctx->pan_pipe[1], &yoff, sizeof(yoff));
-                } else {
-                    ctx->vinfo.yoffset = yoff;
-                    ioctl(ctx->fb_fd, FBIOPAN_DISPLAY, &ctx->vinfo);
-                }
+                ctx->vinfo.yoffset = yoff;
+                ioctl(ctx->fb_fd, FBIOPAN_DISPLAY, &ctx->vinfo);
             }
         } else if (layer->acquireFenceFd >= 0) {
             close(layer->acquireFenceFd);
@@ -341,7 +328,17 @@ static int hwc_event_control(hwc_composer_device_1_t *dev, int disp, int event, 
 }
 
 static int hwc_blank(hwc_composer_device_1_t *dev, int disp, int blank) {
-    (void)dev; (void)disp; (void)blank;
+    struct fb_hwc_ctx *ctx = (struct fb_hwc_ctx *)dev;
+    if (disp != 0) return -22;
+    ctx->is_blanked = blank ? 1 : 0;
+    ioctl(ctx->fb_fd, FBIOBLANK, blank ? FB_BLANK_POWERDOWN : FB_BLANK_UNBLANK);
+    if (blank) {
+        int bfd = open("/sys/class/leds/lcd-backlight/brightness", 1);
+        if (bfd >= 0) {
+            write(bfd, "0\n", 2);
+            close(bfd);
+        }
+    }
     return 0;
 }
 
@@ -392,8 +389,6 @@ static int hwc_close(hw_device_t *dev) {
     struct fb_hwc_ctx *ctx = (struct fb_hwc_ctx *)dev;
     if (!ctx) return 0;
     ctx->stop_thread = 1;
-    if (ctx->pan_pipe[0] >= 0) close(ctx->pan_pipe[0]);
-    if (ctx->pan_pipe[1] >= 0) close(ctx->pan_pipe[1]);
     if (ctx->fb_base && ctx->fb_base != MAP_FAILED) munmap(ctx->fb_base, ctx->fb_size);
     if (ctx->fb_fd >= 0) close(ctx->fb_fd);
     free(ctx);
@@ -442,15 +437,6 @@ static int hwc_open(const void *module, const char *name, void **device) {
     ctx->device.dump = hwc_dump;
     ctx->device.getDisplayConfigs = hwc_get_display_configs;
     ctx->device.getDisplayAttributes = hwc_get_display_attributes;
-
-    ctx->pan_pipe[0] = -1;
-    ctx->pan_pipe[1] = -1;
-    if (pipe(ctx->pan_pipe) == 0) {
-        int fl0 = fcntl(ctx->pan_pipe[0], F_GETFL, 0);
-        int fl1 = fcntl(ctx->pan_pipe[1], F_GETFL, 0);
-        if (fl0 >= 0) fcntl(ctx->pan_pipe[0], F_SETFL, fl0 | O_NONBLOCK);
-        if (fl1 >= 0) fcntl(ctx->pan_pipe[1], F_SETFL, fl1 | O_NONBLOCK);
-    }
 
     unsigned long tid = 0;
     pthread_create(&tid, (const void *)0, vsync_loop, ctx);
