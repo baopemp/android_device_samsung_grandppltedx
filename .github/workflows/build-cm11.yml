@@ -1,10 +1,10 @@
-name: Build CM-11.0 (KitKat) for grandppltedx
+name: Build LineageOS 11.0 (KitKat) for grandppltedx
 
 on:
   workflow_dispatch:
     inputs:
       make_target:
-        description: 'Make target (otapackage, bacon, bootimage, systemimage)'
+        description: 'Make target (otapackage, bootimage, systemimage, libhwui libandroid_runtime)'
         required: true
         default: 'otapackage'
 
@@ -20,7 +20,7 @@ jobs:
           sudo apt-get clean
           df -h
 
-      - name: Checkout build repo
+      - name: Checkout device tree
         uses: actions/checkout@v4
 
       - name: Sync CM-11.0 sources on host (modern Git/TLS)
@@ -33,14 +33,14 @@ jobs:
           chmod +x "$HOME/bin/repo"
           export PATH="$HOME/bin:$PATH"
 
-          mkdir -p "${{ github.workspace }}/cm11/.repo/local_manifests"
-          cp "${{ github.workspace }}/local_manifests/grandppltedx.xml" "${{ github.workspace }}/cm11/.repo/local_manifests/grandppltedx.xml"
-
+          mkdir -p "${{ github.workspace }}/cm11"
           cd "${{ github.workspace }}/cm11"
           repo init -u https://github.com/LineageOS/android.git -b cm-11.0 --depth=1 --no-repo-verify
           repo sync -c -j8 --force-sync --no-clone-bundle --no-tags --fail-fast
-          mkdir -p "${{ github.workspace }}/cm11/device/samsung/grandppltedx"
-          cp -a "${{ github.workspace }}/device/samsung/grandppltedx/." "${{ github.workspace }}/cm11/device/samsung/grandppltedx/"
+
+          DT_DST="${{ github.workspace }}/cm11/device/samsung/grandppltedx"
+          mkdir -p "$DT_DST"
+          rsync -a --exclude='.git' --exclude='.github' --exclude='cm11' --exclude='ccache' "${{ github.workspace }}/" "$DT_DST/"
           df -h
 
       - name: Restore ccache

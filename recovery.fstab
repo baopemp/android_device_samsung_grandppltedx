@@ -1,0 +1,7 @@
+# Android fstab file (v2 format for CM-11.0 recovery and OTA packaging)
+# <src>                   <mnt_point>  <type>  <mnt_flags and options>                              <fs_mgr_flags>
+/dev/block/mmcblk0p26     /system      ext4    ro                                                   wait
+/dev/block/mmcblk0p29     /data        ext4    noatime,nosuid,nodev,noauto_da_alloc,discard         wait,check
+/dev/block/mmcblk0p27     /cache       ext4    noatime,nosuid,nodev,noauto_da_alloc,discard         wait,check
+/dev/block/mmcblk0p14     /boot        emmc    defaults                                             defaults
+/dev/block/mmcblk0p13     /recovery    emmc    defaults                                             defaults

@@ -1,0 +1,38 @@
+on early-init
+    loglevel 7
+    mkdir /mnt/shell/emulated 0700 shell shell
+    mkdir /storage/emulated 0555 root root
+    export EXTERNAL_STORAGE /storage/emulated/legacy
+    export EMULATED_STORAGE_SOURCE /mnt/shell/emulated
+    export EMULATED_STORAGE_TARGET /storage/emulated
+    symlink /storage/emulated/legacy /sdcard
+    symlink /storage/emulated/legacy /mnt/sdcard
+    symlink /storage/emulated/legacy /storage/sdcard0
+
+on fs
+    mount_all /fstab.mt6735
+
+on post-fs
+    export LD_PRELOAD /system/lib/libshim_kitkat.so
+
+on post-fs-data
+    mkdir /data/media 0770 media_rw media_rw
+    setprop vold.post_fs_data_done 1
+
+on boot
+    chmod 0666 /dev/ion
+    chmod 0666 /dev/mali0
+    chmod 0666 /dev/graphics/fb0
+    chmod 0666 /sys/class/leds/lcd-backlight/brightness
+    write /sys/class/graphics/fb0/blank 0
+    write /sys/class/leds/lcd-backlight/brightness 200
+    setprop ro.sf.lcd_density 240
+    setprop debug.sf.hw 1
+    setprop ro.adb.secure 0
+    setprop persist.sys.usb.config mtp,adb
+    write /sys/class/android_usb/android0/enable 0
+    write /sys/class/android_usb/android0/idVendor 04e8
+    write /sys/class/android_usb/android0/idProduct 6860
+    write /sys/class/android_usb/android0/functions adb
+    write /sys/class/android_usb/android0/enable 1
+    start adbd
