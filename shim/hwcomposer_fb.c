@@ -3,6 +3,11 @@
 
 extern int open(const char *path, int flags, ...);
 extern int close(int fd);
+extern int pipe(int pipefd[2]);
+extern long read(int fd, void *buf, size_t count);
+extern long write(int fd, const void *buf, size_t count);
+extern int poll(void *fds, unsigned long nfds, int timeout);
+extern int fcntl(int fd, int cmd, ...);
 extern int ioctl(int fd, unsigned long req, ...);
 extern void *mmap(void *addr, size_t len, int prot, int flags, int fd, long off);
 extern int munmap(void *addr, size_t len);
@@ -12,17 +17,51 @@ extern void *memcpy(void *dst, const void *src, size_t n);
 extern void *memset(void *s, int c, size_t n);
 extern int strcmp(const char *a, const char *b);
 extern int clock_gettime(int clk_id, void *tp);
-extern int nanosleep(const void *req, void *rem);
 extern int pthread_create(void *thread, const void *attr, void *(*start_routine)(void *), void *arg);
 extern int sync_wait(int fd, int timeout);
 extern int hw_get_module(const char *id, const void **module);
 
 #define O_RDWR 2
+#define O_NONBLOCK 04000
+#define F_GETFL 3
+#define F_SETFL 4
+#define POLLIN 1
 #define PROT_READ 1
 #define PROT_WRITE 2
 #define MAP_SHARED 1
 #define MAP_FAILED ((void *)-1)
 #define CLOCK_MONOTONIC 1
+
+struct pollfd_k {
+    int fd;
+    short events;
+    short revents;
+};
+
+static void neon_memcpy_fast(void *dst, const void *src, size_t n) {
+    uint8_t *d = (uint8_t *)dst;
+    const uint8_t *s = (const uint8_t *)src;
+    size_t chunks = n >> 6;
+    if (chunks) {
+        __asm__ volatile (
+            "1:\n"
+            "pld [%1, #256]\n"
+            "vld1.64 {d0-d3}, [%1]!\n"
+            "vld1.64 {d4-d7}, [%1]!\n"
+            "subs %2, %2, #1\n"
+            "vst1.64 {d0-d3}, [%0]!\n"
+            "vst1.64 {d4-d7}, [%0]!\n"
+            "bne 1b\n"
+            : "+r"(d), "+r"(s), "+r"(chunks)
+            :
+            : "d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "cc", "memory"
+        );
+    }
+    size_t rem = n & 63U;
+    if (rem) {
+        memcpy(d, s, rem);
+    }
+}
 
 #define FBIOGET_VSCREENINFO 0x4600
 #define FBIOPUT_VSCREENINFO 0x4601
@@ -195,15 +234,28 @@ struct fb_hwc_ctx {
     volatile int vsync_enabled;
     volatile int stop_thread;
     uint32_t swap_idx;
+    int pan_pipe[2];
 };
 
 static void *vsync_loop(void *arg) {
     struct fb_hwc_ctx *ctx = (struct fb_hwc_ctx *)arg;
-    struct timespec_k req;
-    req.tv_sec = 0;
-    req.tv_nsec = 16666667L;
+    struct pollfd_k pfd;
+    pfd.fd = ctx->pan_pipe[0];
+    pfd.events = POLLIN;
     while (!ctx->stop_thread) {
-        nanosleep(&req, (void *)0);
+        pfd.revents = 0;
+        int ret = poll(&pfd, 1, 16);
+        if (ret > 0 && (pfd.revents & POLLIN)) {
+            uint32_t yoff = 0;
+            uint32_t got = 0;
+            while (read(ctx->pan_pipe[0], &yoff, sizeof(yoff)) == (long)sizeof(yoff)) {
+                got = 1;
+            }
+            if (got) {
+                ctx->vinfo.yoffset = yoff;
+                ioctl(ctx->fb_fd, FBIOPAN_DISPLAY, &ctx->vinfo);
+            }
+        }
         if (ctx->vsync_enabled && ctx->procs && ctx->procs->vsync) {
             struct timespec_k now;
             clock_gettime(CLOCK_MONOTONIC, &now);
@@ -253,17 +305,21 @@ static int hwc_set(hwc_composer_device_1_t *dev, size_t numDisplays, hwc_display
                 const uint8_t *src = (const uint8_t *)vaddr;
                 uint32_t src_stride = ((w + 31) & ~31U) * 4;
                 if (src_stride == ctx->finfo.line_length) {
-                    memcpy(dst, src, (size_t)h * ctx->finfo.line_length);
+                    neon_memcpy_fast(dst, src, (size_t)h * ctx->finfo.line_length);
                 } else {
                     if (src_stride > ctx->finfo.line_length) src_stride = ctx->finfo.line_length;
                     uint32_t row_bytes = w * 4;
                     for (uint32_t y = 0; y < h; y++) {
-                        memcpy(dst + (size_t)y * ctx->finfo.line_length, src + (size_t)y * src_stride, row_bytes);
+                        neon_memcpy_fast(dst + (size_t)y * ctx->finfo.line_length, src + (size_t)y * src_stride, row_bytes);
                     }
                 }
                 ctx->gralloc->unlock(ctx->gralloc, layer->handle);
-                ctx->vinfo.yoffset = yoff;
-                ioctl(ctx->fb_fd, FBIOPAN_DISPLAY, &ctx->vinfo);
+                if (ctx->pan_pipe[1] >= 0) {
+                    write(ctx->pan_pipe[1], &yoff, sizeof(yoff));
+                } else {
+                    ctx->vinfo.yoffset = yoff;
+                    ioctl(ctx->fb_fd, FBIOPAN_DISPLAY, &ctx->vinfo);
+                }
             }
         } else if (layer->acquireFenceFd >= 0) {
             close(layer->acquireFenceFd);
@@ -336,6 +392,8 @@ static int hwc_close(hw_device_t *dev) {
     struct fb_hwc_ctx *ctx = (struct fb_hwc_ctx *)dev;
     if (!ctx) return 0;
     ctx->stop_thread = 1;
+    if (ctx->pan_pipe[0] >= 0) close(ctx->pan_pipe[0]);
+    if (ctx->pan_pipe[1] >= 0) close(ctx->pan_pipe[1]);
     if (ctx->fb_base && ctx->fb_base != MAP_FAILED) munmap(ctx->fb_base, ctx->fb_size);
     if (ctx->fb_fd >= 0) close(ctx->fb_fd);
     free(ctx);
@@ -384,6 +442,15 @@ static int hwc_open(const void *module, const char *name, void **device) {
     ctx->device.dump = hwc_dump;
     ctx->device.getDisplayConfigs = hwc_get_display_configs;
     ctx->device.getDisplayAttributes = hwc_get_display_attributes;
+
+    ctx->pan_pipe[0] = -1;
+    ctx->pan_pipe[1] = -1;
+    if (pipe(ctx->pan_pipe) == 0) {
+        int fl0 = fcntl(ctx->pan_pipe[0], F_GETFL, 0);
+        int fl1 = fcntl(ctx->pan_pipe[1], F_GETFL, 0);
+        if (fl0 >= 0) fcntl(ctx->pan_pipe[0], F_SETFL, fl0 | O_NONBLOCK);
+        if (fl1 >= 0) fcntl(ctx->pan_pipe[1], F_SETFL, fl1 | O_NONBLOCK);
+    }
 
     unsigned long tid = 0;
     pthread_create(&tid, (const void *)0, vsync_loop, ctx);
