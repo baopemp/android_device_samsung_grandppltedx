@@ -36,7 +36,28 @@ jobs:
           curl -sSL https://raw.githubusercontent.com/LineageOS/android_external_tinyalsa/cm-11.0/include/tinyalsa/asoundlib.h -o tinyalsa/include/tinyalsa/asoundlib.h
           curl -sSL https://raw.githubusercontent.com/LineageOS/android_external_tinyalsa/cm-11.0/pcm.c -o tinyalsa/pcm.c
           curl -sSL https://raw.githubusercontent.com/LineageOS/android_external_tinyalsa/cm-11.0/mixer.c -o tinyalsa/mixer.c
-          arm-linux-gnueabi-gcc $CFLAGS -Itinyalsa/include -Wl,-soname,audio.primary.mt6735.so -o out/audio.primary.mt6735.so shim/audio_mt6735.c tinyalsa/pcm.c tinyalsa/mixer.c -Lstub -Wl,--no-as-needed -lc
+          printf '%s\n' \
+            '#ifndef TINYALSA_BIONIC_SHIM_H' \
+            '#define TINYALSA_BIONIC_SHIM_H' \
+            '#include <stdio.h>' \
+            'extern int __android_log_print(int prio, const char *tag, const char *fmt, ...);' \
+            '#ifdef fprintf' \
+            '#undef fprintf' \
+            '#endif' \
+            '#define fprintf(stream, ...) __android_log_print(6, "tinyalsa", __VA_ARGS__)' \
+            '#endif' > tinyalsa/tinyalsa_bionic_shim.h
+          NDK_CLANG=$(find /usr/local/lib/android/sdk/ndk -name "armv7a-linux-androideabi21-clang" | sort | tail -n 1)
+          if [ -z "$NDK_CLANG" ]; then
+            echo "ERROR: armv7a-linux-androideabi21-clang not found in NDK" >&2
+            exit 1
+          fi
+          NDK_NM="$(dirname "$NDK_CLANG")/llvm-nm"
+          "$NDK_CLANG" -shared -fPIC -O2 -Wall -Wno-macro-redefined -include tinyalsa/tinyalsa_bionic_shim.h -Itinyalsa/include -Wl,-soname,audio.primary.mt6735.so -Wl,--hash-style=both -o out/audio.primary.mt6735.so shim/audio_mt6735.c tinyalsa/pcm.c tinyalsa/mixer.c -llog
+          if "$NDK_NM" -u out/audio.primary.mt6735.so | grep -qE "stderr|stdout|__errno_location|fprintf|__fprintf_chk"; then
+            echo "ERROR: unexpected glibc/stdio symbol in audio.primary.mt6735.so" >&2
+            "$NDK_NM" -u out/audio.primary.mt6735.so
+            exit 1
+          fi
           arm-linux-gnueabi-readelf -d out/hwcomposer.mt6735.so
           arm-linux-gnueabi-readelf -d out/libshim_kitkat.so
           arm-linux-gnueabi-readelf -d out/libion.so

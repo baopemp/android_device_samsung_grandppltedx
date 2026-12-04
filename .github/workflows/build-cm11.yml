@@ -41,6 +41,7 @@ jobs:
           DT_DST="${{ github.workspace }}/cm11/device/samsung/grandppltedx"
           mkdir -p "$DT_DST"
           rsync -a --exclude='.git' --exclude='.github' --exclude='cm11' --exclude='ccache' "${{ github.workspace }}/" "$DT_DST/"
+          python3 "$DT_DST/patches/apply_cm11_patches.py" "${{ github.workspace }}/cm11"
           df -h
 
       - name: Restore ccache
@@ -91,5 +92,6 @@ jobs:
             cm11/out/target/product/grandppltedx/system.img
             cm11/out/target/product/grandppltedx/system/lib/libhwui.so
             cm11/out/target/product/grandppltedx/system/lib/libandroid_runtime.so
+            cm11/out/target/product/grandppltedx/system/lib/libstagefright_soft_ffmpegvdec.so
             cm11/out/target/product/grandppltedx/system/framework/framework-res.apk
           if-no-files-found: warn

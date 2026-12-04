@@ -175,6 +175,7 @@ static void apply_output_route(struct mtk_audio_device *adev, int enable) {
     if (!m) return;
     if (!enable) {
         set_mixer_val(m, "Ext_Speaker_Amp_Switch", 0);
+        set_mixer_val(m, "Headset_Speaker_Amp_Switch", 0);
         set_mixer_val(m, "Speaker_Amp_Switch", 0);
         set_mixer_val(m, "Audio_Amp_L_Switch", 0);
         set_mixer_val(m, "Audio_Amp_R_Switch", 0);
@@ -186,20 +187,29 @@ static void apply_output_route(struct mtk_audio_device *adev, int enable) {
     int use_ep = (!use_hp && (d & AUDIO_DEVICE_OUT_EARPIECE) != 0 && (d & AUDIO_DEVICE_OUT_SPEAKER) == 0);
     int use_spk = (!use_hp && !use_ep) || ((d & AUDIO_DEVICE_OUT_SPEAKER) != 0);
 
-    set_mixer_val(m, "Audio_Amp_L_Switch", use_hp ? 1 : 0);
-    set_mixer_val(m, "Audio_Amp_R_Switch", use_hp ? 1 : 0);
-    if (use_hp) {
-        set_mixer_val(m, "Headset_PGAL_GAIN", 4);
-        set_mixer_val(m, "Headset_PGAR_GAIN", 4);
+    set_mixer_val(m, "Ext_Speaker_Amp_Switch", 0);
+    set_mixer_val(m, "Headset_Speaker_Amp_Switch", 0);
+    if (!use_spk) set_mixer_val(m, "Speaker_Amp_Switch", 0);
+    if (!use_ep) set_mixer_val(m, "Voice_Amp_Switch", 0);
+    if (!use_hp) {
+        set_mixer_val(m, "Audio_Amp_L_Switch", 0);
+        set_mixer_val(m, "Audio_Amp_R_Switch", 0);
     }
-    set_mixer_val(m, "Voice_Amp_Switch", use_ep ? 1 : 0);
+
+    if (use_hp) {
+        set_mixer_val(m, "Headset_PGAL_GAIN", 8);
+        set_mixer_val(m, "Headset_PGAR_GAIN", 8);
+        set_mixer_val(m, "Audio_Amp_L_Switch", 1);
+        set_mixer_val(m, "Audio_Amp_R_Switch", 1);
+    }
     if (use_ep) {
         set_mixer_val(m, "Handset_PGA_GAIN", 4);
+        set_mixer_val(m, "Voice_Amp_Switch", 1);
     }
-    set_mixer_val(m, "Speaker_Amp_Switch", use_spk ? 1 : 0);
-    set_mixer_val(m, "Ext_Speaker_Amp_Switch", use_spk ? 1 : 0);
     if (use_spk) {
-        set_mixer_val(m, "Audio_Speaker_PGA_gain", 10);
+        set_mixer_val(m, "Audio_Speaker_class_Switch", 0);
+        set_mixer_val(m, "Audio_Speaker_PGA_gain", 1);
+        set_mixer_val(m, "Speaker_Amp_Switch", 1);
     }
 }
 
@@ -210,11 +220,13 @@ static void apply_input_route(struct mtk_audio_device *adev, int enable) {
         set_mixer_val(m, "Audio_ADC_1_Switch", 0);
         set_mixer_val(m, "Audio_ADC_2_Switch", 0);
         set_mixer_val(m, "Audio_Preamp1_Switch", 0);
+        set_mixer_val(m, "Audio_Preamp2_Switch", 0);
         return;
     }
     int is_hs = (adev->in_device == AUDIO_DEVICE_IN_WIRED_HEADSET);
     set_mixer_val(m, "Audio_MicSource1_Setting", is_hs ? 1 : 0);
     set_mixer_val(m, "Audio_Preamp1_Switch", is_hs ? 2 : 1);
+    set_mixer_val(m, "Audio_Preamp2_Switch", is_hs ? 2 : 1);
     set_mixer_val(m, "Audio_PGA1_Setting", 3);
     set_mixer_val(m, "Audio_PGA2_Setting", 3);
     set_mixer_val(m, "Audio_ADC_1_Switch", 1);
@@ -289,8 +301,9 @@ static ssize_t out_write(struct audio_stream_out *s, const void *buffer, size_t 
         cfg.period_size = 1024;
         cfg.period_count = 4;
         cfg.format = PCM_FORMAT_S16_LE;
-        cfg.start_threshold = 1024;
-        cfg.stop_threshold = 1024 * 4;
+        cfg.start_threshold = 2048;
+        cfg.stop_threshold = 4096;
+        cfg.avail_min = 1024;
         out->pcm = pcm_open(0, 0, PCM_OUT, &cfg);
         if (out->pcm && !pcm_is_ready(out->pcm)) {
             pcm_close(out->pcm);
@@ -567,6 +580,15 @@ static int adev_open(const void *module, const char *name, void **device) {
 
     pthread_mutex_init(&adev->lock, NULL);
     adev->mixer = mixer_open(0);
+    if (adev->mixer) {
+        set_mixer_val(adev->mixer, "Ext_Speaker_Amp_Switch", 0);
+        set_mixer_val(adev->mixer, "Headset_Speaker_Amp_Switch", 0);
+        set_mixer_val(adev->mixer, "Speaker_Amp_Switch", 0);
+        set_mixer_val(adev->mixer, "Voice_Amp_Switch", 0);
+        set_mixer_val(adev->mixer, "Audio_Amp_L_Switch", 0);
+        set_mixer_val(adev->mixer, "Audio_Amp_R_Switch", 0);
+        set_mixer_val(adev->mixer, "Audio_Speaker_class_Switch", 0);
+    }
     adev->out_device = AUDIO_DEVICE_OUT_SPEAKER;
     adev->in_device = AUDIO_DEVICE_IN_BUILTIN_MIC;
 
