@@ -1,0 +1,80 @@
+name: Build CM-11.0 (KitKat) for grandppltedx
+
+on:
+  workflow_dispatch:
+    inputs:
+      make_target:
+        description: 'Make target (bacon, bootimage, systemimage)'
+        required: true
+        default: 'bacon'
+
+jobs:
+  build-cm11:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Maximize runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          sudo apt-get clean
+          df -h
+
+      - name: Checkout build repo
+        uses: actions/checkout@v4
+
+      - name: Prepare workspace directories
+        run: |
+          mkdir -p "${{ github.workspace }}/cm11/.repo/local_manifests"
+          cp "${{ github.workspace }}/local_manifests/grandppltedx.xml" "${{ github.workspace }}/cm11/.repo/local_manifests/grandppltedx.xml"
+
+      - name: Build CM-11.0 inside Ubuntu 16.04 container
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}/cm11:/src" \
+            -v "${{ github.workspace }}/device/samsung/grandppltedx:/dt_local:ro" \
+            -e MAKE_TARGET="${{ github.event.inputs.make_target || 'bacon' }}" \
+            ubuntu:16.04 /bin/bash -c '
+              set -e
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update -qq
+              apt-get install -y -qq \
+                bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+                git gnupg gperf imagemagick lib32ncurses5-dev lib32readline6-dev \
+                lib32z1-dev libesd0-dev liblz4-tool libncurses5-dev libsdl1.2-dev \
+                libssl-dev libwxgtk3.0-dev libxml2 libxml2-utils lzop openjdk-7-jdk \
+                pngcrush python schedtool squashfs-tools xsltproc zip zlib1g-dev
+
+              git config --global user.name "baopemp"
+              git config --global user.email "baopemp@users.noreply.github.com"
+              git config --global color.ui false
+
+              mkdir -p /root/bin
+              curl -sSL https://storage.googleapis.com/git-repo-downloads/repo-1 > /root/bin/repo
+              chmod +x /root/bin/repo
+              export PATH="/root/bin:$PATH"
+
+              cd /src
+              repo init -u https://github.com/LineageOS/android.git -b cm-11.0 --depth=1
+              repo sync -c -j$(nproc) --force-sync --no-clone-bundle --no-tags
+
+              mkdir -p /src/device/samsung/grandppltedx
+              cp -a /dt_local/. /src/device/samsung/grandppltedx/
+
+              export USE_CCACHE=1
+              export ANDROID_JACK_VM_ARGS="-Dfile.encoding=UTF-8 -XX:+TieredCompilation -Xmx4G"
+              source build/envsetup.sh
+              lunch cm_grandppltedx-userdebug
+              make -j$(nproc) "$MAKE_TARGET"
+            '
+
+      - name: Upload build artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cm11-grandppltedx-artifacts
+          path: |
+            cm11/out/target/product/grandppltedx/*.zip
+            cm11/out/target/product/grandppltedx/boot.img
+            cm11/out/target/product/grandppltedx/system.img
+          if-no-files-found: warn
