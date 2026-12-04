@@ -17,7 +17,7 @@ jobs:
       - name: Compile libshim_kitkat.so, libdpframework.so, libion.so
         run: |
           mkdir -p out stub
-          CFLAGS="-march=armv7-a -mfloat-abi=softfp -mfpu=vfpv3-d16 -marm -fPIC -O2 -shared -nostdlib -fno-stack-protector -Wl,--hash-style=sysv -Wl,--unresolved-symbols=ignore-all"
+          CFLAGS="-march=armv7-a -mfloat-abi=softfp -mfpu=vfpv3-d16 -marm -fPIC -O2 -shared -nostdlib -fno-stack-protector -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -Wl,--hash-style=sysv -Wl,--unresolved-symbols=ignore-all"
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libc.so -x c - -o stub/libc.so <<< "void __stub_libc(void) {}"
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libdl.so -x c - -o stub/libdl.so <<< "void __stub_libdl(void) {}"
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libhardware.so -x c - -o stub/libhardware.so <<< "void __stub_hw(void) {}"
