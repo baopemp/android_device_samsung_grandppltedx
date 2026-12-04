@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       make_target:
-        description: 'Make target (bacon, bootimage, systemimage)'
+        description: 'Make target (otapackage, bacon, bootimage, systemimage)'
         required: true
-        default: 'bacon'
+        default: 'otapackage'
 
 jobs:
   build-cm11:
@@ -47,7 +47,7 @@ jobs:
         run: |
           docker run --rm \
             -v "${{ github.workspace }}/cm11:/src" \
-            -e MAKE_TARGET="${{ github.event.inputs.make_target || 'bacon' }}" \
+            -e MAKE_TARGET="${{ github.event.inputs.make_target || 'otapackage' }}" \
             ubuntu:14.04 /bin/bash -c '
               set -e
               export DEBIAN_FRONTEND=noninteractive
@@ -56,11 +56,11 @@ jobs:
                 bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
                 git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-gplv2-dev \
                 lib32z1-dev libesd0-dev libncurses5-dev libsdl1.2-dev \
-                libssl-dev libwxgtk2.8-dev libxml2 libxml2-utils lzop openjdk-6-jdk \
+                libssl-dev libwxgtk2.8-dev libxml2 libxml2-utils lzop openjdk-7-jdk \
                 pngcrush python schedtool squashfs-tools xsltproc zip zlib1g-dev
 
               cd /src
-              export JAVA_HOME=/usr/lib/jvm/java-6-openjdk-amd64
+              export JAVA_HOME=/usr/lib/jvm/java-7-openjdk-amd64
               export PATH="$JAVA_HOME/bin:$PATH"
               export USE_CCACHE=1
               source build/envsetup.sh
