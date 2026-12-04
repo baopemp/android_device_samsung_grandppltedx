@@ -23,46 +23,46 @@ jobs:
       - name: Checkout build repo
         uses: actions/checkout@v4
 
-      - name: Prepare workspace directories
+      - name: Sync CM-11.0 sources on host (modern Git/TLS)
         run: |
+          git config --global user.name "baopemp"
+          git config --global user.email "baopemp@users.noreply.github.com"
+          git config --global color.ui false
+          mkdir -p "$HOME/bin"
+          curl -sSL https://storage.googleapis.com/git-repo-downloads/repo > "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          export PATH="$HOME/bin:$PATH"
+
           mkdir -p "${{ github.workspace }}/cm11/.repo/local_manifests"
           cp "${{ github.workspace }}/local_manifests/grandppltedx.xml" "${{ github.workspace }}/cm11/.repo/local_manifests/grandppltedx.xml"
 
-      - name: Build CM-11.0 inside Ubuntu 16.04 container
+          cd "${{ github.workspace }}/cm11"
+          repo init -u https://github.com/LineageOS/android.git -b cm-11.0 --depth=1 --no-repo-verify
+          repo sync -c -j8 --force-sync --no-clone-bundle --no-tags --fail-fast
+          mkdir -p "${{ github.workspace }}/cm11/device/samsung/grandppltedx"
+          cp -a "${{ github.workspace }}/device/samsung/grandppltedx/." "${{ github.workspace }}/cm11/device/samsung/grandppltedx/"
+          df -h
+
+      - name: Build CM-11.0 inside Ubuntu 14.04 container (OpenJDK 6 + GCC 4.8 + Make 3.81)
         run: |
           docker run --rm \
             -v "${{ github.workspace }}/cm11:/src" \
-            -v "${{ github.workspace }}/device/samsung/grandppltedx:/dt_local:ro" \
             -e MAKE_TARGET="${{ github.event.inputs.make_target || 'bacon' }}" \
-            ubuntu:16.04 /bin/bash -c '
+            ubuntu:14.04 /bin/bash -c '
               set -e
               export DEBIAN_FRONTEND=noninteractive
               apt-get update -qq
               apt-get install -y -qq \
                 bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
-                git gnupg gperf imagemagick lib32ncurses5-dev lib32readline6-dev \
-                lib32z1-dev libesd0-dev liblz4-tool libncurses5-dev libsdl1.2-dev \
-                libssl-dev libwxgtk3.0-dev libxml2 libxml2-utils lzop openjdk-7-jdk \
+                git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-gplv2-dev \
+                lib32z1-dev libesd0-dev libncurses5-dev libsdl1.2-dev \
+                libssl-dev libwxgtk2.8-dev libxml2 libxml2-utils lzop openjdk-6-jdk \
                 pngcrush python schedtool squashfs-tools xsltproc zip zlib1g-dev
 
-              git config --global user.name "baopemp"
-              git config --global user.email "baopemp@users.noreply.github.com"
-              git config --global color.ui false
-
-              mkdir -p /root/bin
-              curl -sSL https://storage.googleapis.com/git-repo-downloads/repo-1 > /root/bin/repo
-              chmod +x /root/bin/repo
-              export PATH="/root/bin:$PATH"
-
               cd /src
-              repo init -u https://github.com/LineageOS/android.git -b cm-11.0 --depth=1
-              repo sync -c -j$(nproc) --force-sync --no-clone-bundle --no-tags
-
-              mkdir -p /src/device/samsung/grandppltedx
-              cp -a /dt_local/. /src/device/samsung/grandppltedx/
-
+              export JAVA_HOME=/usr/lib/jvm/java-6-openjdk-amd64
+              export PATH="$JAVA_HOME/bin:$PATH"
               export USE_CCACHE=1
-              export ANDROID_JACK_VM_ARGS="-Dfile.encoding=UTF-8 -XX:+TieredCompilation -Xmx4G"
               source build/envsetup.sh
               lunch cm_grandppltedx-userdebug
               make -j$(nproc) "$MAKE_TARGET"
