@@ -24,6 +24,7 @@ jobs:
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libsync.so -x c - -o stub/libsync.so <<< "void __stub_sync(void) {}"
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libshim_kitkat.so -o out/libshim_kitkat.so shim/shim_kitkat.c -Lstub -Wl,--no-as-needed -lc -ldl
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libdpframework.so -o out/libdpframework.so shim/dpframework_stub.c
+          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libRScpp.so -o out/libRScpp.so shim/rscpp_stub.c
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libion.so -o out/libion.so shim/ion_compat.c -Lstub -Wl,--no-as-needed -lc
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,hwcomposer.mt6735.so -o out/hwcomposer.mt6735.so shim/hwcomposer_fb.c -Lstub -Wl,--no-as-needed -lc -lhardware -lsync
           arm-linux-gnueabi-readelf -d out/hwcomposer.mt6735.so

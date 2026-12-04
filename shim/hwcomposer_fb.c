@@ -252,10 +252,14 @@ static int hwc_set(hwc_composer_device_1_t *dev, size_t numDisplays, hwc_display
                 uint8_t *dst = ctx->fb_base + (size_t)yoff * ctx->finfo.line_length;
                 const uint8_t *src = (const uint8_t *)vaddr;
                 uint32_t src_stride = ((w + 31) & ~31U) * 4;
-                if (src_stride > ctx->finfo.line_length) src_stride = ctx->finfo.line_length;
-                uint32_t row_bytes = w * 4;
-                for (uint32_t y = 0; y < h; y++) {
-                    memcpy(dst + (size_t)y * ctx->finfo.line_length, src + (size_t)y * src_stride, row_bytes);
+                if (src_stride == ctx->finfo.line_length) {
+                    memcpy(dst, src, (size_t)h * ctx->finfo.line_length);
+                } else {
+                    if (src_stride > ctx->finfo.line_length) src_stride = ctx->finfo.line_length;
+                    uint32_t row_bytes = w * 4;
+                    for (uint32_t y = 0; y < h; y++) {
+                        memcpy(dst + (size_t)y * ctx->finfo.line_length, src + (size_t)y * src_stride, row_bytes);
+                    }
                 }
                 ctx->gralloc->unlock(ctx->gralloc, layer->handle);
                 ctx->vinfo.yoffset = yoff;
