@@ -43,10 +43,20 @@ jobs:
           cp -a "${{ github.workspace }}/device/samsung/grandppltedx/." "${{ github.workspace }}/cm11/device/samsung/grandppltedx/"
           df -h
 
-      - name: Build CM-11.0 inside Ubuntu 14.04 container (OpenJDK 6 + GCC 4.8 + Make 3.81)
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/ccache
+          key: cm11-ccache-${{ github.sha }}
+          restore-keys: |
+            cm11-ccache-
+
+      - name: Build CM-11.0 inside Ubuntu 14.04 container (OpenJDK 7 + GCC 4.8 + Make 3.81)
         run: |
+          mkdir -p "${{ github.workspace }}/ccache"
           docker run --rm \
             -v "${{ github.workspace }}/cm11:/src" \
+            -v "${{ github.workspace }}/ccache:/ccache" \
             -e MAKE_TARGET="${{ github.event.inputs.make_target || 'otapackage' }}" \
             ubuntu:14.04 /bin/bash -c '
               set -e
@@ -63,6 +73,8 @@ jobs:
               export JAVA_HOME=/usr/lib/jvm/java-7-openjdk-amd64
               export PATH="$JAVA_HOME/bin:$PATH"
               export USE_CCACHE=1
+              export CCACHE_DIR=/ccache
+              ccache -M 8G
               source build/envsetup.sh
               lunch cm_grandppltedx-userdebug
               make -j$(nproc) "$MAKE_TARGET"
