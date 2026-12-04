@@ -61,6 +61,9 @@ int ion_alloc(int fd, size_t len, size_t align, unsigned int heap_mask, unsigned
     data.len = len;
     data.align = align;
     data.heap_id_mask = heap_mask;
+    if (len >= 2000000U && len <= 2200000U) {
+        flags |= 3U;
+    }
     data.flags = flags;
     data.handle = 0;
     int ret = ioctl(fd, (int)ION_IOC_ALLOC, &data);
