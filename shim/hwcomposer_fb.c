@@ -391,7 +391,7 @@ static hw_module_methods_t hwc_module_methods = {
     .open = hwc_open,
 };
 
-hw_module_t HAL_MODULE_INFO_SYM = {
+hw_module_t HMI = {
     .tag = 0x48574d54U,
     .module_api_version = 1,
     .hal_api_version = 0,
