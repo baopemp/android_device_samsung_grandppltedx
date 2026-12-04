@@ -25,6 +25,11 @@ jobs:
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libion.so -o out/libion.so shim/ion_compat.c -Lstub -Wl,--no-as-needed -lc
           arm-linux-gnueabi-readelf -d out/libshim_kitkat.so
           arm-linux-gnueabi-readelf -d out/libion.so
+          NDK_LIBCPP=$(find /usr/local/lib/android/sdk/ndk -name "libc++_shared.so" | grep "arm-linux-androideabi" | head -n 1)
+          echo "NDK_LIBCPP=$NDK_LIBCPP"
+          cp "$NDK_LIBCPP" out/libc++.so
+          arm-linux-gnueabi-readelf -l out/libc++.so
+          arm-linux-gnueabi-readelf -d out/libc++.so | head -n 35
           ls -la out/
 
       - name: Upload shim artifacts
