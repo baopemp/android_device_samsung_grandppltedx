@@ -20,6 +20,11 @@ extern void *dlsym(void *handle, const char *symbol);
 extern void *memchr(const void *s, int c, size_t n);
 extern long pread(int fd, void *buf, size_t count, long offset);
 extern long read(int fd, void *buf, size_t count);
+extern long write(int fd, const void *buf, size_t count);
+extern size_t fread(void *ptr, size_t size, size_t nmemb, void *stream);
+extern size_t fwrite(const void *ptr, size_t size, size_t nmemb, void *stream);
+extern int gettid(void);
+extern void *bsd_signal(int signum, void *handler);
 extern long readlink(const char *path, char *buf, size_t bufsiz);
 extern char *strncpy(char *dst, const char *src, size_t n);
 extern int strerror_r(int errnum, char *buf, size_t buflen);
@@ -53,6 +58,44 @@ extern void srand48(long seedval);
 
 void atrace_begin_body(const char *name) {
     (void)name;
+}
+
+void atrace_int_body(const char *name, int32_t value) {
+    (void)name;
+    (void)value;
+}
+
+int __xlog_buf_printf(int bufid, int prio, const char *tag, const char *fmt, ...) {
+    (void)bufid; (void)prio; (void)tag; (void)fmt;
+    return 0;
+}
+
+const char *getprogname(void) {
+    return "android";
+}
+
+int pthread_gettid_np(long t) {
+    (void)t;
+    return gettid();
+}
+
+void *signal(int signum, void *handler) {
+    return bsd_signal(signum, handler);
+}
+
+long __write_chk(int fd, const void *buf, size_t count, size_t buf_size) {
+    (void)buf_size;
+    return write(fd, buf, count);
+}
+
+size_t __fread_chk(void *buf, size_t size, size_t count, void *stream, size_t buf_size) {
+    (void)buf_size;
+    return fread(buf, size, count, stream);
+}
+
+size_t __fwrite_chk(const void *buf, size_t size, size_t count, void *stream, size_t buf_size) {
+    (void)buf_size;
+    return fwrite(buf, size, count, stream);
 }
 
 void android_set_abort_message(const char *msg) {
@@ -356,4 +399,39 @@ void *_ZN7android9CallStackC1EPKci(void *self, const char *logtag, int32_t ignor
 
 void *_ZN7android9CallStackD1Ev(void *self) {
     return self;
+}
+
+typedef int (*fence_wait_fn)(void *self, uint32_t timeout);
+int _ZN7android5Fence4waitEi(void *self, int timeout) {
+    static fence_wait_fn fn = 0;
+    if (!fn) {
+        void *h = dlopen("libui.so", 0);
+        if (h) fn = (fence_wait_fn)dlsym(h, "_ZN7android5Fence4waitEj");
+    }
+    return fn ? fn(self, (uint32_t)timeout) : 0;
+}
+
+typedef int (*gbm_lock_fn)(void *self, const void *handle, int usage, const void *bounds, void **vaddr);
+int _ZN7android19GraphicBufferMapper4lockEPK13native_handlejRKNS_4RectEPPv(void *self, const void *handle, uint32_t usage, const void *bounds, void **vaddr) {
+    static gbm_lock_fn fn = 0;
+    if (!fn) {
+        void *h = dlopen("libui.so", 0);
+        if (h) fn = (gbm_lock_fn)dlsym(h, "_ZN7android19GraphicBufferMapper4lockEPK13native_handleiRKNS_4RectEPPv");
+    }
+    return fn ? fn(self, handle, (int)usage, bounds, vaddr) : -1;
+}
+
+typedef void (*as_binder_fn)(void *sret, void *iface);
+void _ZN7android10IInterface8asBinderERKNS_2spIS0_EE(void *sret, void **sp_iface) {
+    static as_binder_fn fn = 0;
+    if (!sp_iface || !*sp_iface) {
+        if (sret) *(void **)sret = 0;
+        return;
+    }
+    if (!fn) {
+        void *h = dlopen("libbinder.so", 0);
+        if (h) fn = (as_binder_fn)dlsym(h, "_ZN7android10IInterface8asBinderEv");
+    }
+    if (fn) fn(sret, *sp_iface);
+    else if (sret) *(void **)sret = 0;
 }

@@ -36,6 +36,8 @@ on post-fs-data
 on boot
     chmod 0666 /dev/ion
     chmod 0666 /dev/mali0
+    chmod 0666 /dev/Vcodec
+    chmod 0666 /proc/m4u
     chmod 0666 /dev/graphics/fb0
     chmod 0666 /sys/class/leds/lcd-backlight/brightness
     write /sys/class/graphics/fb0/blank 0
