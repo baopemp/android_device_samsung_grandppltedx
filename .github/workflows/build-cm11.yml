@@ -77,7 +77,7 @@ jobs:
               ccache -M 8G
               source build/envsetup.sh
               lunch cm_grandppltedx-userdebug
-              make -j$(nproc) "$MAKE_TARGET"
+              make -j$(nproc) $MAKE_TARGET
             '
 
       - name: Upload build artifacts
@@ -89,4 +89,6 @@ jobs:
             cm11/out/target/product/grandppltedx/*.zip
             cm11/out/target/product/grandppltedx/boot.img
             cm11/out/target/product/grandppltedx/system.img
+            cm11/out/target/product/grandppltedx/system/lib/libhwui.so
+            cm11/out/target/product/grandppltedx/system/lib/libandroid_runtime.so
           if-no-files-found: warn
