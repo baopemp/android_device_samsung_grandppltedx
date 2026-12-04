@@ -1,0 +1,33 @@
+name: Build KitKat Shims
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-shims:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ARM32 cross-compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-linux-gnueabi
+
+      - name: Compile libshim_kitkat.so, libdpframework.so, libion.so
+        run: |
+          mkdir -p out
+          CFLAGS="-march=armv7-a -mfloat-abi=softfp -mfpu=vfpv3-d16 -marm -fPIC -O2 -shared -nostdlib -fno-stack-protector -Wl,--hash-style=sysv -Wl,--unresolved-symbols=ignore-all"
+          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libshim_kitkat.so -o out/libshim_kitkat.so shim/shim_kitkat.c
+          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libdpframework.so -o out/libdpframework.so shim/dpframework_stub.c
+          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libion.so -o out/libion.so shim/ion_compat.c
+          arm-linux-gnueabi-readelf -d out/libshim_kitkat.so
+          arm-linux-gnueabi-nm -D --undefined-only out/libshim_kitkat.so
+          arm-linux-gnueabi-nm -D --undefined-only out/libion.so
+          ls -la out/
+
+      - name: Upload shim artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kitkat-shims
+          path: out/*.so
