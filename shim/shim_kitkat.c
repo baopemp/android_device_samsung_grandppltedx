@@ -348,12 +348,12 @@ void _ZN7android6Region3setEii(void *self, int32_t w, int32_t h) {
     if (fn) fn(self, (uint32_t)w, (uint32_t)h);
 }
 
-typedef void (*callstack_ctor_fn)(void *self, const char *logtag, int32_t ignoreDepth, int32_t maxDepth);
-void _ZN7android9CallStackC1EPKci(void *self, const char *logtag, int32_t ignoreDepth) {
-    static callstack_ctor_fn fn = 0;
-    if (!fn) {
-        void *h_utils = dlopen("libutils.so", 0);
-        if (h_utils) fn = (callstack_ctor_fn)dlsym(h_utils, "_ZN7android9CallStackC1EPKcii");
-    }
-    if (fn) fn(self, logtag, ignoreDepth, 32);
+void *_ZN7android9CallStackC1EPKci(void *self, const char *logtag, int32_t ignoreDepth) {
+    (void)logtag;
+    (void)ignoreDepth;
+    return self;
+}
+
+void *_ZN7android9CallStackD1Ev(void *self) {
+    return self;
 }
