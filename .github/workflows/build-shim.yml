@@ -20,9 +20,13 @@ jobs:
           CFLAGS="-march=armv7-a -mfloat-abi=softfp -mfpu=vfpv3-d16 -marm -fPIC -O2 -shared -nostdlib -fno-stack-protector -Wl,--hash-style=sysv -Wl,--unresolved-symbols=ignore-all"
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libc.so -x c - -o stub/libc.so <<< "void __stub_libc(void) {}"
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libdl.so -x c - -o stub/libdl.so <<< "void __stub_libdl(void) {}"
+          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libhardware.so -x c - -o stub/libhardware.so <<< "void __stub_hw(void) {}"
+          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libsync.so -x c - -o stub/libsync.so <<< "void __stub_sync(void) {}"
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libshim_kitkat.so -o out/libshim_kitkat.so shim/shim_kitkat.c -Lstub -Wl,--no-as-needed -lc -ldl
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libdpframework.so -o out/libdpframework.so shim/dpframework_stub.c
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libion.so -o out/libion.so shim/ion_compat.c -Lstub -Wl,--no-as-needed -lc
+          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,hwcomposer.mt6735.so -o out/hwcomposer.mt6735.so shim/hwcomposer_fb.c -Lstub -Wl,--no-as-needed -lc -lhardware -lsync
+          arm-linux-gnueabi-readelf -d out/hwcomposer.mt6735.so
           arm-linux-gnueabi-readelf -d out/libshim_kitkat.so
           arm-linux-gnueabi-readelf -d out/libion.so
           NDK_LIBCPP=$(find /usr/local/lib/android/sdk/ndk -name "libc++_shared.so" | grep "arm-linux-androideabi" | head -n 1)
