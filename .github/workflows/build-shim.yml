@@ -32,6 +32,11 @@ jobs:
           arm-linux-gnueabi-gcc $CFLAGS -mfpu=neon -Wl,-soname,hwcomposer.mt6735.so -o out/hwcomposer.mt6735.so shim/hwcomposer_fb.c -Lstub -Wl,--no-as-needed -lc -lhardware -lsync
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,lights.mt6735.so -o out/lights.mt6735.so shim/lights_mt6735.c -Lstub -Wl,--no-as-needed -lc
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,power.mt6735.so -o out/power.mt6735.so shim/power_mt6735.c -Lstub -Wl,--no-as-needed -lc
+          mkdir -p tinyalsa/include/tinyalsa
+          curl -sSL https://raw.githubusercontent.com/LineageOS/android_external_tinyalsa/cm-11.0/include/tinyalsa/asoundlib.h -o tinyalsa/include/tinyalsa/asoundlib.h
+          curl -sSL https://raw.githubusercontent.com/LineageOS/android_external_tinyalsa/cm-11.0/pcm.c -o tinyalsa/pcm.c
+          curl -sSL https://raw.githubusercontent.com/LineageOS/android_external_tinyalsa/cm-11.0/mixer.c -o tinyalsa/mixer.c
+          arm-linux-gnueabi-gcc $CFLAGS -Itinyalsa/include -Wl,-soname,audio.primary.mt6735.so -o out/audio.primary.mt6735.so shim/audio_mt6735.c tinyalsa/pcm.c tinyalsa/mixer.c -Lstub -Wl,--no-as-needed -lc
           arm-linux-gnueabi-readelf -d out/hwcomposer.mt6735.so
           arm-linux-gnueabi-readelf -d out/libshim_kitkat.so
           arm-linux-gnueabi-readelf -d out/libion.so

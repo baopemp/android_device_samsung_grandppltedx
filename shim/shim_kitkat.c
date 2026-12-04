@@ -24,6 +24,7 @@ extern long write(int fd, const void *buf, size_t count);
 extern size_t fread(void *ptr, size_t size, size_t nmemb, void *stream);
 extern size_t fwrite(const void *ptr, size_t size, size_t nmemb, void *stream);
 extern int gettid(void);
+extern int *__errno(void);
 extern void *bsd_signal(int signum, void *handler);
 extern long readlink(const char *path, char *buf, size_t bufsiz);
 extern char *strncpy(char *dst, const char *src, size_t n);
@@ -81,6 +82,10 @@ int pthread_gettid_np(long t) {
 
 void *signal(int signum, void *handler) {
     return bsd_signal(signum, handler);
+}
+
+int *__errno_location(void) {
+    return __errno();
 }
 
 long __write_chk(int fd, const void *buf, size_t count, size_t buf_size) {
