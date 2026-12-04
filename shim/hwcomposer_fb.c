@@ -150,6 +150,7 @@ typedef struct hwc_layer_1 {
     int releaseFenceFd;
     uint8_t planeAlpha;
     uint8_t _pad[3];
+    int32_t reserved[5];
 } hwc_layer_1_t;
 
 typedef struct hwc_display_contents_1 {
