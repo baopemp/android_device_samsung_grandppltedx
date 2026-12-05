@@ -1,3 +1,3 @@
 LOCAL_PATH := $(call my-dir)
 
-include $(call all-subdir-makefiles)
+include $(LOCAL_PATH)/wifi/lib_driver_cmd_mt66xx/Android.mk
