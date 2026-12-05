@@ -93,5 +93,10 @@ jobs:
             cm11/out/target/product/grandppltedx/system/lib/libhwui.so
             cm11/out/target/product/grandppltedx/system/lib/libandroid_runtime.so
             cm11/out/target/product/grandppltedx/system/lib/libstagefright_soft_ffmpegvdec.so
+            cm11/out/target/product/grandppltedx/system/lib/libhardware_legacy.so
+            cm11/out/target/product/grandppltedx/system/lib/libcurl.so
+            cm11/out/target/product/grandppltedx/system/bin/wpa_supplicant
+            cm11/out/target/product/grandppltedx/system/bin/wpa_cli
+            cm11/out/target/product/grandppltedx/system/bin/hostapd
             cm11/out/target/product/grandppltedx/system/framework/framework-res.apk
           if-no-files-found: warn

@@ -22,7 +22,6 @@ jobs:
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libdl.so -x c - -o stub/libdl.so <<< "void __stub_libdl(void) {}"
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libhardware.so -x c - -o stub/libhardware.so <<< "void __stub_hw(void) {}"
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libsync.so -x c - -o stub/libsync.so <<< "void __stub_sync(void) {}"
-          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libshim_kitkat.so -o out/libshim_kitkat.so shim/shim_kitkat.c -Lstub -Wl,--no-as-needed -lc -ldl
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libdpframework.so -o out/libdpframework.so shim/dpframework_stub.c
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libaed.so -o out/libaed.so shim/vcodec_stubs.c
           arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libmhalImageCodec.so -o out/libmhalImageCodec.so shim/vcodec_stubs.c
@@ -52,12 +51,16 @@ jobs:
             exit 1
           fi
           NDK_NM="$(dirname "$NDK_CLANG")/llvm-nm"
+          "$NDK_CLANG" -shared -fPIC -O2 -Wall -Wl,-soname,libshim_kitkat.so -Wl,--hash-style=both -o out/libshim_kitkat.so shim/shim_kitkat.c -ldl -llog
+          "$NDK_CLANG" -shared -fPIC -O2 -Wall -Wl,-soname,libbt-vendor.so -Wl,--hash-style=both -o out/libbt-vendor.so shim/bt_vendor_kitkat.c -ldl
           "$NDK_CLANG" -shared -fPIC -O2 -Wall -Wno-macro-redefined -include tinyalsa/tinyalsa_bionic_shim.h -Itinyalsa/include -Wl,-soname,audio.primary.mt6735.so -Wl,--hash-style=both -o out/audio.primary.mt6735.so shim/audio_mt6735.c tinyalsa/pcm.c tinyalsa/mixer.c -llog
-          if "$NDK_NM" -u out/audio.primary.mt6735.so | grep -qE "stderr|stdout|__errno_location|fprintf|__fprintf_chk"; then
-            echo "ERROR: unexpected glibc/stdio symbol in audio.primary.mt6735.so" >&2
-            "$NDK_NM" -u out/audio.primary.mt6735.so
-            exit 1
-          fi
+          for lib in out/audio.primary.mt6735.so out/libshim_kitkat.so out/libbt-vendor.so; do
+            if "$NDK_NM" -u "$lib" | grep -qE "stderr|stdout|__errno_location|fprintf|__fprintf_chk"; then
+              echo "ERROR: unexpected glibc/stdio symbol in $lib" >&2
+              "$NDK_NM" -u "$lib"
+              exit 1
+            fi
+          done
           arm-linux-gnueabi-readelf -d out/hwcomposer.mt6735.so
           arm-linux-gnueabi-readelf -d out/libshim_kitkat.so
           arm-linux-gnueabi-readelf -d out/libion.so

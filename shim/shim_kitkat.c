@@ -440,3 +440,133 @@ void _ZN7android10IInterface8asBinderERKNS_2spIS0_EE(void *sret, void **sp_iface
     if (fn) fn(sret, *sp_iface);
     else if (sret) *(void **)sret = 0;
 }
+
+extern long syscall(long number, ...);
+
+struct bionic_termios {
+    uint32_t c_iflag;
+    uint32_t c_oflag;
+    uint32_t c_cflag;
+    uint32_t c_lflag;
+    uint8_t c_line;
+    uint8_t c_cc[19];
+};
+
+int tcgetattr(int fd, struct bionic_termios *s) {
+    return (int)syscall(54, fd, 0x5401UL, s);
+}
+
+int tcsetattr(int fd, int optional_actions, const struct bionic_termios *s) {
+    unsigned long cmd;
+    if (optional_actions == 0) cmd = 0x5402UL;
+    else if (optional_actions == 1) cmd = 0x5403UL;
+    else if (optional_actions == 2) cmd = 0x5404UL;
+    else return -1;
+    return (int)syscall(54, fd, cmd, s);
+}
+
+int tcflush(int fd, int queue) {
+    return (int)syscall(54, fd, 0x540BUL, (unsigned long)queue);
+}
+
+int cfsetospeed(struct bionic_termios *s, uint32_t speed) {
+    s->c_cflag = (s->c_cflag & ~0x100FU) | (speed & 0x100FU);
+    return 0;
+}
+
+int cfsetispeed(struct bionic_termios *s, uint32_t speed) {
+    return cfsetospeed(s, speed);
+}
+
+void cfmakeraw(struct bionic_termios *s) {
+    s->c_iflag &= ~0x5EBU;
+    s->c_oflag &= ~0x1U;
+    s->c_lflag &= ~0x804BU;
+    s->c_cflag &= ~0x130U;
+    s->c_cflag |= 0x30U;
+    s->c_cc[6] = 1;
+    s->c_cc[5] = 0;
+}
+
+int __libc_current_sigrtmin(void) {
+    return 36;
+}
+
+typedef uint32_t (*ucase_fn)(uint32_t c, uint32_t options);
+uint32_t u_foldCase_55(uint32_t c, uint32_t options) {
+    static ucase_fn fn = 0;
+    if (!fn) {
+        void *h = dlopen("libicuuc.so", 0);
+        if (h) fn = (ucase_fn)dlsym(h, "u_foldCase_51");
+    }
+    if (fn) return fn(c, options);
+    return (c >= 'A' && c <= 'Z') ? (c + 32) : c;
+}
+
+int EVP_EncodedLength(size_t *out_len, size_t len) {
+    if (!out_len || len > (((size_t)-1) - 2) / 4 * 3) return 0;
+    *out_len = ((len + 2) / 3) * 4 + 1;
+    return 1;
+}
+
+int android_setsocknetwork(uint32_t netId, int fd) {
+    (void)netId;
+    (void)fd;
+    return 0;
+}
+
+typedef long (*ssl_ctrl_fn)(void *, int, long, void *);
+typedef void (*bio_flags_fn)(void *, int);
+
+static ssl_ctrl_fn get_ssl_sym(const char *lib, const char *name) {
+    void *h = dlopen(lib, 0);
+    return h ? (ssl_ctrl_fn)dlsym(h, name) : 0;
+}
+
+long SSL_session_reused(void *ssl) {
+    static ssl_ctrl_fn fn = 0;
+    if (!fn) fn = get_ssl_sym("libssl.so", "SSL_ctrl");
+    return fn ? fn(ssl, 8, 0, 0) : 0;
+}
+
+long SSL_set_tlsext_host_name(void *ssl, const char *name) {
+    static ssl_ctrl_fn fn = 0;
+    if (!fn) fn = get_ssl_sym("libssl.so", "SSL_ctrl");
+    return fn ? fn(ssl, 55, 0, (void *)name) : 0;
+}
+
+uint32_t SSL_CTX_set_options(void *ctx, uint32_t op) {
+    static ssl_ctrl_fn fn = 0;
+    if (!fn) fn = get_ssl_sym("libssl.so", "SSL_CTX_ctrl");
+    return fn ? (uint32_t)fn(ctx, 32, (long)op, 0) : 0;
+}
+
+long SSL_CTX_set_session_cache_mode(void *ctx, long m) {
+    static ssl_ctrl_fn fn = 0;
+    if (!fn) fn = get_ssl_sym("libssl.so", "SSL_CTX_ctrl");
+    return fn ? fn(ctx, 44, m, 0) : 0;
+}
+
+long BIO_get_mem_ptr(void *b, void *pp) {
+    static ssl_ctrl_fn fn = 0;
+    if (!fn) fn = get_ssl_sym("libcrypto.so", "BIO_ctrl");
+    return fn ? fn(b, 115, 0, pp) : 0;
+}
+
+void BIO_clear_retry_flags(void *b) {
+    static bio_flags_fn fn = 0;
+    if (!fn) {
+        void *h = dlopen("libcrypto.so", 0);
+        if (h) fn = (bio_flags_fn)dlsym(h, "BIO_clear_flags");
+    }
+    if (fn) fn(b, 0x0F);
+}
+
+void BIO_set_retry_read(void *b) {
+    static bio_flags_fn fn = 0;
+    if (!fn) {
+        void *h = dlopen("libcrypto.so", 0);
+        if (h) fn = (bio_flags_fn)dlsym(h, "BIO_set_flags");
+    }
+    if (fn) fn(b, 0x09);
+}

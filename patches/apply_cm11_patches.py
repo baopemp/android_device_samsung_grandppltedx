@@ -135,6 +135,84 @@ def main():
     if shutil.which("git"):
         subprocess.run(["git", "-C", vdec_dir, "diff"], check=False)
 
+    wifi_dir = os.path.join(cm11_root, "hardware", "libhardware_legacy", "wifi")
+    wifi_mk = os.path.join(wifi_dir, "Android.mk")
+    if not os.path.isfile(wifi_mk):
+        wifi_mk = os.path.join(cm11_root, "hardware", "libhardware_legacy", "Android.mk")
+    wifi_c = os.path.join(wifi_dir, "wifi.c")
+
+    with open(wifi_mk, "r", encoding="utf-8") as f:
+        mk_txt = f.read()
+    if "WIFI_DRIVER_STATE_CTRL_PARAM" not in mk_txt:
+        state_mk = (
+            "\nifdef WIFI_DRIVER_STATE_CTRL_PARAM\n"
+            "LOCAL_CFLAGS += -DWIFI_DRIVER_STATE_CTRL_PARAM=\\\"$(WIFI_DRIVER_STATE_CTRL_PARAM)\\\"\n"
+            "endif\n"
+            "ifdef WIFI_DRIVER_STATE_ON\n"
+            "LOCAL_CFLAGS += -DWIFI_DRIVER_STATE_ON=\\\"$(WIFI_DRIVER_STATE_ON)\\\"\n"
+            "endif\n"
+            "ifdef WIFI_DRIVER_STATE_OFF\n"
+            "LOCAL_CFLAGS += -DWIFI_DRIVER_STATE_OFF=\\\"$(WIFI_DRIVER_STATE_OFF)\\\"\n"
+            "endif\n"
+        )
+        for anchor in ("LOCAL_SRC_FILES += wifi/wifi.c", "wifi/wifi.c"):
+            if anchor in mk_txt:
+                mk_txt = mk_txt.replace(anchor, state_mk + "\n" + anchor, 1)
+                break
+        else:
+            mk_txt = mk_txt + state_mk
+        with open(wifi_mk, "w", encoding="utf-8", newline="\n") as f:
+            f.write(mk_txt)
+
+    with open(wifi_c, "r", encoding="utf-8") as f:
+        wc_txt = f.read()
+    if "WIFI_DRIVER_STATE_CTRL_PARAM" not in wc_txt:
+        replace_exact(
+            wifi_c,
+            """#else
+    property_set(DRIVER_PROP_NAME, "ok");
+    return 0;
+#endif""",
+            """#else
+#ifdef WIFI_DRIVER_STATE_CTRL_PARAM
+    if (wifi_change_fw_path(WIFI_DRIVER_STATE_ON) == 0) {
+        int retry = 20;
+        while (retry-- > 0) {
+            if (access("/sys/class/net/wlan0", F_OK) == 0) {
+                break;
+            }
+            usleep(100000);
+        }
+    } else {
+        ALOGE("Failed to write WIFI_DRIVER_STATE_ON to %s", WIFI_DRIVER_STATE_CTRL_PARAM);
+        return -1;
+    }
+#endif
+    property_set(DRIVER_PROP_NAME, "ok");
+    return 0;
+#endif""",
+            "wifi_load_driver_state_ctrl",
+        )
+        replace_exact(
+            wifi_c,
+            """#else
+    property_set(DRIVER_PROP_NAME, "unloaded");
+    return 0;
+#endif""",
+            """#else
+#ifdef WIFI_DRIVER_STATE_CTRL_PARAM
+    wifi_change_fw_path(WIFI_DRIVER_STATE_OFF);
+#endif
+    property_set(DRIVER_PROP_NAME, "unloaded");
+    return 0;
+#endif""",
+            "wifi_unload_driver_state_ctrl",
+        )
+
+    print(f"Applied libhardware_legacy Wi-Fi patches cleanly in {wifi_dir}")
+    if shutil.which("git"):
+        subprocess.run(["git", "-C", wifi_dir, "diff"], check=False)
+
 
 if __name__ == "__main__":
     main()
