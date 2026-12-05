@@ -1,0 +1,45 @@
+# Proprietary vendor blobs for Samsung Galaxy J2 Prime (SM-G532G / grandppltedx)
+# KitKat-patched (SysV DT_HASH, unpacked APS2 relocations, min_vaddr=0) via tools/patch_mali_all.py
+
+# Graphics (Mali-T720)
+lib/egl/libGLES_mali.so
+lib/hw/gralloc.mt6735.so
+lib/libged.so
+lib/libgpu_aux.so
+lib/libgralloc_extra.so
+lib/libion_mtk.so
+
+# WCN Firmware (Wi-Fi / Bluetooth / GPS)
+etc/firmware/ROMv2_lm_patch_1_0_hdr.bin
+etc/firmware/ROMv2_lm_patch_1_1_hdr.bin
+etc/firmware/WIFI
+etc/firmware/WIFI_RAM_CODE_6735
+etc/firmware/WMT_SOC.cfg
+
+# Bluetooth
+etc/bluetooth/iop_bt.db
+lib/libbluetooth_mtk.so
+lib/libbt-iopdb.so
+lib/libbt-iopdb_mod.so
+lib/libbt-vendor_mtk.so
+
+# WCN / NVRAM Daemons & Libraries
+bin/6620_launcher
+bin/nvram_daemon
+bin/wmt_loader
+lib/libcustom_nvram.so
+lib/libfile_op.so
+lib/libhwm.so
+lib/libnvram.so
+lib/libnvram_daemon_callback.so
+lib/libnvram_platform.so
+lib/libnvram_sec.so
+
+# GPS / AGPS
+bin/mtk_agpsd
+xbin/mnld
+lib/libmnl.so
+lib/hw/gps.default.so
+
+# Sensors
+lib/hw/sensors.mt6735.so

@@ -31,14 +31,19 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     libcurl \
     libhardware_legacy \
+    libstagefright_soft_ffmpegvdec \
     wpa_supplicant \
     wpa_cli \
     hostapd
+
+$(call inherit-product, $(LOCAL_PATH)/proprietary/proprietary-blobs.mk)
+$(call inherit-product, $(LOCAL_PATH)/shim/prebuilt-shims.mk)
 
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.sf.lcd_density=240 \
     wifi.interface=wlan0 \
     wifi.supplicant_scan_interval=15 \
+    ro.wlan.mtk.wifi.5g=1 \
     ro.opengles.version=196608 \
     persist.sys.ui.hw=1 \
     debug.egl.hw=1 \

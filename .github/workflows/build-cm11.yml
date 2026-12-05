@@ -14,14 +14,20 @@ jobs:
     timeout-minutes: 360
 
     steps:
+      - name: Checkout device tree
+        uses: actions/checkout@v4
+
+      - name: Build KitKat shims, HALs, and aliased libc++.so
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-arm-linux-gnueabi
+          bash "${{ github.workspace }}/tools/build_shims.sh" "${{ github.workspace }}/shim/prebuilt"
+
       - name: Maximize runner disk space
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost /opt/hostedtoolcache/CodeQL
           sudo apt-get clean
           df -h
-
-      - name: Checkout device tree
-        uses: actions/checkout@v4
 
       - name: Sync CM-11.0 sources on host (modern Git/TLS)
         run: |
@@ -76,9 +82,11 @@ jobs:
               export USE_CCACHE=1
               export CCACHE_DIR=/ccache
               ccache -M 8G
+              ccache -s
               source build/envsetup.sh
               lunch cm_grandppltedx-userdebug
               make -j$(nproc) $MAKE_TARGET
+              ccache -s
             '
 
       - name: Upload build artifacts

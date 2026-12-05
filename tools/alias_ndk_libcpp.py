@@ -1,4 +1,8 @@
+#!/usr/bin/env python3
+import os
 import struct
+import sys
+
 
 def elf_hash(name_bytes):
     h = 0
@@ -10,8 +14,10 @@ def elf_hash(name_bytes):
         h &= ~g & 0xFFFFFFFF
     return h
 
+
 def add_std1_aliases(src, dst):
-    orig = open(src, 'rb').read()
+    with open(src, 'rb') as f:
+        orig = f.read()
     e_phoff = struct.unpack_from('<I', orig, 28)[0]
     e_shoff = struct.unpack_from('<I', orig, 32)[0]
     e_phentsize, e_phnum, e_shentsize, e_shnum = struct.unpack_from('<HHHH', orig, 42)
@@ -38,8 +44,8 @@ def add_std1_aliases(src, dst):
             max_va_end = pv + pm
             last_load_idx = i
 
-    old_dynsym = bytearray(orig[dynsym_fo:dynsym_fo + dynsym_sz])
-    old_dynstr = bytearray(orig[dynstr_fo:dynstr_fo + dynstr_sz])
+    old_dynsym = bytearray(orig[dynsym_fo : dynsym_fo + dynsym_sz])
+    old_dynstr = bytearray(orig[dynstr_fo : dynstr_fo + dynstr_sz])
     nsyms_orig = dynsym_sz // 16
 
     added = 0
@@ -67,7 +73,11 @@ def add_std1_aliases(src, dst):
         b = h % nbucket
         chains[idx] = buckets[b]
         buckets[b] = idx
-    new_hash = struct.pack('<II', nbucket, nsyms_new) + struct.pack(f'<{nbucket}I', *buckets) + struct.pack(f'<{nsyms_new}I', *chains)
+    new_hash = (
+        struct.pack('<II', nbucket, nsyms_new)
+        + struct.pack(f'<{nbucket}I', *buckets)
+        + struct.pack(f'<{nsyms_new}I', *chains)
+    )
 
     ph_pos = e_phoff + last_load_idx * e_phentsize
     pt, po, pv, pp, pf, pm, pfl, pa = struct.unpack_from('<IIIIIIII', orig, ph_pos)
@@ -99,23 +109,29 @@ def add_std1_aliases(src, dst):
 
     for j in range(0, dyn_sz, 8):
         tag, val = struct.unpack_from('<II', out, dyn_off + j)
-        if tag == 4:   # DT_HASH
+        if tag == 4:
             struct.pack_into('<II', out, dyn_off + j, 4, hash_va)
-        elif tag == 5: # DT_STRTAB
+        elif tag == 5:
             struct.pack_into('<II', out, dyn_off + j, 5, str_va)
-        elif tag == 6: # DT_SYMTAB
+        elif tag == 6:
             struct.pack_into('<II', out, dyn_off + j, 6, sym_va)
-        elif tag == 10: # DT_STRSZ
+        elif tag == 10:
             struct.pack_into('<II', out, dyn_off + j, 10, len(old_dynstr))
 
-    # Zero out e_shoff/e_shnum/e_shstrndx
     struct.pack_into('<I', out, 32, 0)
     struct.pack_into('<HH', out, 48, 0, 0)
 
-    open(dst, 'wb').write(out)
+    os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
+    with open(dst, 'wb') as f:
+        f.write(out)
     print(f'Added {added} std::__1 aliases (total syms {nsyms_orig} -> {nsyms_new}), size {len(out)}')
 
-add_std1_aliases(
-    r'D:\stuff\AGENT\grandppltedx-rom\mali_blobs_ndk\libc++.so',
-    r'D:\stuff\AGENT\grandppltedx-rom\mali_blobs_patched\libc++.so',
-)
+
+def main():
+    if len(sys.argv) != 3:
+        raise SystemExit(f'Usage: {sys.argv[0]} <src_libcpp_shared.so> <dst_libc++.so>')
+    add_std1_aliases(sys.argv[1], sys.argv[2])
+
+
+if __name__ == '__main__':
+    main()

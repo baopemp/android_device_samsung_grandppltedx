@@ -27,10 +27,11 @@ This tree is built from scratch for `cm-11.0` rather than forked 1:1 from newer 
 
 ## Layout
 
-* `BoardConfig.mk`, `device.mk`, `cm.mk`, `lineage.mk`, `Android.mk`, `AndroidProducts.mk`, `vendorsetup.sh`, `recovery.fstab`: Minimal `cm-11.0` product and board definitions including `libcurl` and Wi-Fi HAL properties.
+* `BoardConfig.mk`, `device.mk`, `cm.mk`, `lineage.mk`, `Android.mk`, `AndroidProducts.mk`, `vendorsetup.sh`, `recovery.fstab`: Minimal `cm-11.0` product and board definitions including `libcurl`, `libstagefright_soft_ffmpegvdec`, Wi-Fi HAL properties, proprietary blobs, and compiled shims.
+* `proprietary-files.txt` and `proprietary/`: KitKat-patched Mali-T720, WCN firmware, NVRAM, Bluetooth, GPS, and sensor vendor blobs with `proprietary/proprietary-blobs.mk`.
 * `rootdir/`: Verified `fstab.mt6735`, `init.mt6735.rc`, and `ueventd.mt6735.rc`.
 * `configs/` and `keylayout/`: Graphics (`egl.cfg`), audio/media (`audio_policy.conf`, `media_codecs.xml`), Wi-Fi (`configs/wifi/*.conf`), AGPS (`agps_profiles_conf2.xml`), permission XMLs, and key layouts.
 * `patches/`: CI source patches (`apply_cm11_patches.py`) for HWUI, Wi-Fi `WIFI_DRIVER_STATE_CTRL_PARAM`, and `external/ffmpeg`.
-* `shim/`: Pure-C KitKat Bionic compatibility shim (`libshim_kitkat.so`), KitKat Bluetooth vendor callback adapter (`libbt-vendor.so`), HWC 1.1 bridge (`hwcomposer.mt6735.so`), backlight HAL (`lights.mt6735.so`), NDK TinyALSA audio HAL (`audio/`), and stub HALs.
+* `shim/`: Pure-C KitKat Bionic compatibility shim (`libshim_kitkat.so`), KitKat Bluetooth vendor callback adapter (`libbt-vendor.so`), HWC 1.1 bridge (`hwcomposer.mt6735.so`), backlight HAL (`lights.mt6735.so`), NDK TinyALSA audio HAL (`audio_mt6735.c`), stub HALs, and `prebuilt-shims.mk`.
 * `wifi/`: `lib_driver_cmd_mt66xx` static library for `wpa_supplicant` and `hostapd`.
-* `tools/`: ELF patching utilities (`patch_mali_all.py`, `alias_ndk_libcpp.py`, `patch_cm11_boot.py`) for running Marshmallow/Nougat blobs on KitKat's linker.
+* `tools/`: Self-contained shim builder (`build_shims.sh`) and ELF patching utilities (`patch_mali_all.py`, `alias_ndk_libcpp.py`, `patch_cm11_boot.py`) for running Marshmallow/Nougat blobs on KitKat's linker.

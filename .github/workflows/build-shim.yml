@@ -11,68 +11,18 @@ jobs:
 
       - name: Install ARM32 cross-compiler
         run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-arm-linux-gnueabi
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-arm-linux-gnueabi
 
-      - name: Compile libshim_kitkat.so, libdpframework.so, libion.so
+      - name: Build KitKat shims, HALs, and aliased libc++.so
         run: |
-          mkdir -p out stub
-          CFLAGS="-march=armv7-a -mfloat-abi=softfp -mfpu=vfpv3-d16 -marm -fPIC -O2 -shared -nostdlib -fno-stack-protector -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -Wl,--hash-style=sysv -Wl,--unresolved-symbols=ignore-all"
-          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libc.so -x c - -o stub/libc.so <<< "void __stub_libc(void) {}"
-          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libdl.so -x c - -o stub/libdl.so <<< "void __stub_libdl(void) {}"
-          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libhardware.so -x c - -o stub/libhardware.so <<< "void __stub_hw(void) {}"
-          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libsync.so -x c - -o stub/libsync.so <<< "void __stub_sync(void) {}"
-          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libdpframework.so -o out/libdpframework.so shim/dpframework_stub.c
-          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libaed.so -o out/libaed.so shim/vcodec_stubs.c
-          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libmhalImageCodec.so -o out/libmhalImageCodec.so shim/vcodec_stubs.c
-          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libgui_ext.so -o out/libgui_ext.so shim/vcodec_stubs.c
-          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libRScpp.so -o out/libRScpp.so shim/rscpp_stub.c
-          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libion.so -o out/libion.so shim/ion_compat.c -Lstub -Wl,--no-as-needed -lc
-          arm-linux-gnueabi-gcc $CFLAGS -mfpu=neon -Wl,-soname,hwcomposer.mt6735.so -o out/hwcomposer.mt6735.so shim/hwcomposer_fb.c -Lstub -Wl,--no-as-needed -lc -lhardware -lsync
-          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,lights.mt6735.so -o out/lights.mt6735.so shim/lights_mt6735.c -Lstub -Wl,--no-as-needed -lc
-          arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,power.mt6735.so -o out/power.mt6735.so shim/power_mt6735.c -Lstub -Wl,--no-as-needed -lc
-          mkdir -p tinyalsa/include/tinyalsa
-          curl -sSL https://raw.githubusercontent.com/LineageOS/android_external_tinyalsa/cm-11.0/include/tinyalsa/asoundlib.h -o tinyalsa/include/tinyalsa/asoundlib.h
-          curl -sSL https://raw.githubusercontent.com/LineageOS/android_external_tinyalsa/cm-11.0/pcm.c -o tinyalsa/pcm.c
-          curl -sSL https://raw.githubusercontent.com/LineageOS/android_external_tinyalsa/cm-11.0/mixer.c -o tinyalsa/mixer.c
-          printf '%s\n' \
-            '#ifndef TINYALSA_BIONIC_SHIM_H' \
-            '#define TINYALSA_BIONIC_SHIM_H' \
-            '#include <stdio.h>' \
-            'extern int __android_log_print(int prio, const char *tag, const char *fmt, ...);' \
-            '#ifdef fprintf' \
-            '#undef fprintf' \
-            '#endif' \
-            '#define fprintf(stream, ...) __android_log_print(6, "tinyalsa", __VA_ARGS__)' \
-            '#endif' > tinyalsa/tinyalsa_bionic_shim.h
-          NDK_CLANG=$(find /usr/local/lib/android/sdk/ndk -name "armv7a-linux-androideabi21-clang" | sort | tail -n 1)
-          if [ -z "$NDK_CLANG" ]; then
-            echo "ERROR: armv7a-linux-androideabi21-clang not found in NDK" >&2
-            exit 1
-          fi
-          NDK_NM="$(dirname "$NDK_CLANG")/llvm-nm"
-          "$NDK_CLANG" -shared -fPIC -O2 -Wall -Wl,-soname,libshim_kitkat.so -Wl,--hash-style=both -o out/libshim_kitkat.so shim/shim_kitkat.c -ldl -llog
-          "$NDK_CLANG" -shared -fPIC -O2 -Wall -Wl,-soname,libbt-vendor.so -Wl,--hash-style=both -o out/libbt-vendor.so shim/bt_vendor_kitkat.c -ldl
-          "$NDK_CLANG" -shared -fPIC -O2 -Wall -Wno-macro-redefined -include tinyalsa/tinyalsa_bionic_shim.h -Itinyalsa/include -Wl,-soname,audio.primary.mt6735.so -Wl,--hash-style=both -o out/audio.primary.mt6735.so shim/audio_mt6735.c tinyalsa/pcm.c tinyalsa/mixer.c -llog
-          for lib in out/audio.primary.mt6735.so out/libshim_kitkat.so out/libbt-vendor.so; do
-            if "$NDK_NM" -u "$lib" | grep -qE "stderr|stdout|__errno_location|fprintf|__fprintf_chk"; then
-              echo "ERROR: unexpected glibc/stdio symbol in $lib" >&2
-              "$NDK_NM" -u "$lib"
-              exit 1
-            fi
-          done
-          arm-linux-gnueabi-readelf -d out/hwcomposer.mt6735.so
-          arm-linux-gnueabi-readelf -d out/libshim_kitkat.so
-          arm-linux-gnueabi-readelf -d out/libion.so
-          NDK_LIBCPP=$(find /usr/local/lib/android/sdk/ndk -name "libc++_shared.so" | grep "arm-linux-androideabi" | head -n 1)
-          echo "NDK_LIBCPP=$NDK_LIBCPP"
-          cp "$NDK_LIBCPP" out/libc++.so
-          arm-linux-gnueabi-readelf -l out/libc++.so
-          arm-linux-gnueabi-readelf -d out/libc++.so | head -n 35
-          ls -la out/
+          bash tools/build_shims.sh out
+          ls -la out/lib out/lib/hw
 
       - name: Upload shim artifacts
         uses: actions/upload-artifact@v4
         with:
           name: kitkat-shims
-          path: out/*.so
+          path: |
+            out/lib/*.so
+            out/lib/hw/*.so
