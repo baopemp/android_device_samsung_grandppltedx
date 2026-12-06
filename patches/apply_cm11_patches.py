@@ -271,10 +271,10 @@ def main():
 
     @Override
     public void setDataSubscription(Message result) {
-        if (result != null) {
-            AsyncResult.forMessage(result, null, null);
-            result.sendToTarget();
-        }
+        RILRequest rr = RILRequest.obtain(123, result);
+        rr.mParcel.writeInt(1);
+        rr.mParcel.writeInt(1);
+        send(rr);
     }
 
     @Override
@@ -311,7 +311,13 @@ def main():
             p.readInt(); // Samsung RIL callDetails.call_domain
             p.readString(); // Samsung RIL callDetails.extras"""
             replace_exact(sq_ril, old_cl, new_cl, "samsung_qualcomm_ril_calllist_calldetails")
-            print(f"Patched dial() and responseCallList() for Samsung callDetails in {sq_ril}")
+            old_ps = "            case RIL_REQUEST_IMS_SEND_SMS: ret =  responseSMS(p); break;"
+            new_ps = (
+                "            case RIL_REQUEST_IMS_SEND_SMS: ret =  responseSMS(p); break;\n"
+                "            case 123: ret =  responseVoid(p); break;"
+            )
+            replace_exact(sq_ril, old_ps, new_ps, "samsung_qualcomm_ril_allow_data_resp")
+            print(f"Patched dial(), responseCallList(), and ALLOW_DATA (123) in {sq_ril}")
 
     # Replace libtinyalsa shared build with patched stock MTK libtinyalsa.so while keeping headers
     tiny_mk = os.path.join(cm11_root, "external", "tinyalsa", "Android.mk")
