@@ -3,9 +3,6 @@
     <!-- Hardware keys present on SM-G532G: Home (1) + Back (2) + AppSwitch/Recents (16) + Volume (64) = 83 -->
     <integer name="config_deviceHardwareKeys">83</integer>
 
-    <!-- Hardware keys capable of waking device: Home (1) + Volume (64) = 65 -->
-    <integer name="config_deviceHardwareWakeKeys">65</integer>
-
     <!-- SM-G532G has no capacitive key or keyboard backlight -->
     <integer name="config_buttonBrightnessSettingDefault">0</integer>
     <integer name="config_keyboardBrightnessSettingDefault">0</integer>
