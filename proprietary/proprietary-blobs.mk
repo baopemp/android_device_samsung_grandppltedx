@@ -115,6 +115,7 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PROP_DIR)/lib/hw/audio.primary.mt6737t.so:system/lib/hw/audio.primary.mt6737t.so \
     $(LOCAL_PROP_DIR)/lib/hw/gps.default.so:system/lib/hw/gps.default.so \
     $(LOCAL_PROP_DIR)/lib/hw/gralloc.mt6735.so:system/lib/hw/gralloc.mt6735.so \
+    $(LOCAL_PROP_DIR)/lib/hw/hwcomposer.mt6737t.so:system/lib/hw/hwcomposer.mt6737t.so \
     $(LOCAL_PROP_DIR)/lib/hw/sensors.mt6735.so:system/lib/hw/sensors.mt6735.so \
     $(LOCAL_PROP_DIR)/lib/libJpgDecPipe.so:system/lib/libJpgDecPipe.so \
     $(LOCAL_PROP_DIR)/lib/libMtkOmxCore.so:system/lib/libMtkOmxCore.so \
@@ -165,6 +166,7 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PROP_DIR)/lib/libnvram_daemon_callback.so:system/lib/libnvram_daemon_callback.so \
     $(LOCAL_PROP_DIR)/lib/libnvram_platform.so:system/lib/libnvram_platform.so \
     $(LOCAL_PROP_DIR)/lib/libnvram_sec.so:system/lib/libnvram_sec.so \
+    $(LOCAL_PROP_DIR)/lib/libperfservicenative.so:system/lib/libperfservicenative.so \
     $(LOCAL_PROP_DIR)/lib/libpq_prot.so:system/lib/libpq_prot.so \
     $(LOCAL_PROP_DIR)/lib/libpqservice.so:system/lib/libpqservice.so \
     $(LOCAL_PROP_DIR)/lib/libprotobuf-cpp-full.so:system/lib/libprotobuf-cpp-full.so \

@@ -6,8 +6,9 @@
     <!-- Hardware keys capable of waking device: Home (1) + Volume (64) = 65 -->
     <integer name="config_deviceHardwareWakeKeys">65</integer>
 
-    <!-- SM-G532G has no capacitive key backlight -->
+    <!-- SM-G532G has no capacitive key or keyboard backlight -->
     <integer name="config_buttonBrightnessSettingDefault">0</integer>
+    <integer name="config_keyboardBrightnessSettingDefault">0</integer>
 
     <!-- SM-G532G has no RGB notification or battery LED -->
     <bool name="config_intrusiveNotificationLed">false</bool>

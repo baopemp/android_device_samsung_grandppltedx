@@ -771,6 +771,15 @@ int pthread_mutex_timedlock(void *mutex, const void *abs_timeout) {
 void *_ZTVN7android18BnProducerListenerE[16] = {0};
 void *_ZTTN7android18BnProducerListenerE[8] = {0};
 
+void atrace_async_begin_body(const char *name, int32_t cookie) {
+    (void)name;
+    (void)cookie;
+}
+void atrace_async_end_body(const char *name, int32_t cookie) {
+    (void)name;
+    (void)cookie;
+}
+
 int isCustXmlEnable(void) {
     return 0;
 }
