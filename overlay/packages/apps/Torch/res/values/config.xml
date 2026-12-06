@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="useCameraInterface">false</bool>
+    <string name="flashDevice">/sys/class/camera/flash/rear_flash</string>
+    <string name="flashDeviceLuminosity"></string>
+    <string name="flashDeviceLuminosity2"></string>
+    <integer name="valueOff">0</integer>
+    <integer name="valueOn">1004</integer>
+    <integer name="valueLow">1002</integer>
+    <integer name="valueHigh">1006</integer>
+    <integer name="valueDeathRay">1009</integer>
+    <bool name="hasHighBrightness">true</bool>
+</resources>

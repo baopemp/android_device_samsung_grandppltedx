@@ -14,3 +14,4 @@
 /dev/block/mmcblk0p16  /md1dsp    emmc  defaults  defaults
 /dev/block/zram0       none       swap  defaults  zramsize=536870912
 /devices/mtk-msdc.0/11240000.msdc1/mmc_host/mmc1  auto  auto  defaults  voldmanaged=sdcard1:auto
+/devices/platform/mt_usb                            auto  auto  defaults  voldmanaged=usbotg:auto

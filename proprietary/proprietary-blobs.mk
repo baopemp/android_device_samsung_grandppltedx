@@ -203,4 +203,49 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PROP_DIR)/etc/firmware/mt6627/mt6627_fm_v5_coeff.bin:system/etc/firmware/mt6627/mt6627_fm_v5_coeff.bin \
     $(LOCAL_PROP_DIR)/etc/firmware/mt6627/mt6627_fm_v5_patch.bin:system/etc/firmware/mt6627/mt6627_fm_v5_patch.bin \
     $(LOCAL_PROP_DIR)/etc/fmr/mt6627_fm_cust.cfg:system/etc/fmr/mt6627_fm_cust.cfg \
-    $(LOCAL_PROP_DIR)/etc/fmr/mt6627_fm_channel_param.dat:system/etc/fmr/mt6627_fm_channel_param.dat
+    $(LOCAL_PROP_DIR)/etc/fmr/mt6627_fm_channel_param.dat:system/etc/fmr/mt6627_fm_channel_param.dat \
+    $(LOCAL_PROP_DIR)/lib/hw/camera.mt6737t.so:system/lib/hw/camera.mt6737t.so \
+    $(LOCAL_PROP_DIR)/lib/lib3a.so:system/lib/lib3a.so \
+    $(LOCAL_PROP_DIR)/lib/lib3a_sample.so:system/lib/lib3a_sample.so \
+    $(LOCAL_PROP_DIR)/lib/libJpgEncPipe.so:system/lib/libJpgEncPipe.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.camadapter.so:system/lib/libcam.camadapter.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.camnode.so:system/lib/libcam.camnode.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.camshot.so:system/lib/libcam.camshot.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.client.so:system/lib/libcam.client.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.device1.so:system/lib/libcam.device1.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.exif.so:system/lib/libcam.exif.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.exif.v3.so:system/lib/libcam.exif.v3.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.hal3a.v3.dng.so:system/lib/libcam.hal3a.v3.dng.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.hal3a.v3.so:system/lib/libcam.hal3a.v3.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.halsensor.so:system/lib/libcam.halsensor.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.iopipe.so:system/lib/libcam.iopipe.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.metadata.so:system/lib/libcam.metadata.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.metadataprovider.so:system/lib/libcam.metadataprovider.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.paramsmgr.so:system/lib/libcam.paramsmgr.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.sdkclient.so:system/lib/libcam.sdkclient.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.utils.cpuctrl.so:system/lib/libcam.utils.cpuctrl.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.utils.sensorlistener.so:system/lib/libcam.utils.sensorlistener.so \
+    $(LOCAL_PROP_DIR)/lib/libcam.utils.so:system/lib/libcam.utils.so \
+    $(LOCAL_PROP_DIR)/lib/libcam1_utils.so:system/lib/libcam1_utils.so \
+    $(LOCAL_PROP_DIR)/lib/libcam3_utils.so:system/lib/libcam3_utils.so \
+    $(LOCAL_PROP_DIR)/lib/libcam_hwutils.so:system/lib/libcam_hwutils.so \
+    $(LOCAL_PROP_DIR)/lib/libcam_mmp.so:system/lib/libcam_mmp.so \
+    $(LOCAL_PROP_DIR)/lib/libcam_platform.so:system/lib/libcam_platform.so \
+    $(LOCAL_PROP_DIR)/lib/libcam_utils.so:system/lib/libcam_utils.so \
+    $(LOCAL_PROP_DIR)/lib/libcamalgo.so:system/lib/libcamalgo.so \
+    $(LOCAL_PROP_DIR)/lib/libcamdrv.so:system/lib/libcamdrv.so \
+    $(LOCAL_PROP_DIR)/lib/libcameracustom.so:system/lib/libcameracustom.so \
+    $(LOCAL_PROP_DIR)/lib/libfeatureio.so:system/lib/libfeatureio.so \
+    $(LOCAL_PROP_DIR)/lib/libfeatureiodrv.so:system/lib/libfeatureiodrv.so \
+    $(LOCAL_PROP_DIR)/lib/libimageio.so:system/lib/libimageio.so \
+    $(LOCAL_PROP_DIR)/lib/libimageio_plat_drv.so:system/lib/libimageio_plat_drv.so \
+    $(LOCAL_PROP_DIR)/lib/libmatv_cust.so:system/lib/libmatv_cust.so \
+    $(LOCAL_PROP_DIR)/lib/libmmsdkservice.feature.so:system/lib/libmmsdkservice.feature.so \
+    $(LOCAL_PROP_DIR)/lib/libmmsdkservice.so:system/lib/libmmsdkservice.so \
+    $(LOCAL_PROP_DIR)/lib/libmtk_mmutils.so:system/lib/libmtk_mmutils.so \
+    $(LOCAL_PROP_DIR)/lib/libmtkcamera_client.so:system/lib/libmtkcamera_client.so \
+    $(LOCAL_PROP_DIR)/lib/libn3d3a.so:system/lib/libn3d3a.so \
+    $(LOCAL_PROP_DIR)/lib/libnvramagentclient.so:system/lib/libnvramagentclient.so \
+    $(LOCAL_PROP_DIR)/lib/libprotobuf-cpp-lite.so:system/lib/libprotobuf-cpp-lite.so \
+    $(LOCAL_PROP_DIR)/vendor/lib/mediadrm/libdrmclearkeyplugin.so:system/vendor/lib/mediadrm/libdrmclearkeyplugin.so \
+    $(LOCAL_PROP_DIR)/vendor/lib/mediadrm/libwvdrmengine.so:system/vendor/lib/mediadrm/libwvdrmengine.so

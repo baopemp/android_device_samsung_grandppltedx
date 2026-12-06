@@ -22,6 +22,9 @@
     <!-- No ambient light sensor on SM-G532G -->
     <bool name="config_automatic_brightness_available">false</bool>
 
+    <!-- Enable Torch service and Quick Settings flashlight tile -->
+    <bool name="config_enableTorch">true</bool>
+
     <!-- Wi-Fi Hotspot, USB RNDIS, and Bluetooth PAN tethering -->
     <string-array translatable="false" name="config_tether_usb_regexs">
         <item>"rndis\\d"</item>

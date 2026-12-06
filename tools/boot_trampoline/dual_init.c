@@ -10,6 +10,7 @@
 #include <zlib.h>
 
 static const char kMagic[16] = "CM11_BOOT_ONCE!";
+static const char kChargerMagic[16] = "CM11_CHARGER!!!";
 
 static uint32_t parse_hex8(const char *s) {
     uint32_t v = 0;
@@ -153,6 +154,7 @@ int main(int argc, char **argv, char **envp) {
     mknod("/dev/p25", S_IFBLK | 0600, makedev(179, 25));
 
     int boot_cm11 = 0;
+    int boot_charger = 0;
     int fd = -1;
     struct timespec ts = {0, 10000000};
     for (int i = 0; i < 400; i++) {
@@ -164,14 +166,20 @@ int main(int argc, char **argv, char **envp) {
     if (fd >= 0) {
         char buf[16];
         memset(buf, 0, sizeof(buf));
-        if (read(fd, buf, sizeof(buf)) == sizeof(buf) &&
-            memcmp(buf, kMagic, sizeof(kMagic)) == 0) {
-            boot_cm11 = 1;
-            char zero[16];
-            memset(zero, 0, sizeof(zero));
-            lseek(fd, 0, SEEK_SET);
-            (void)write(fd, zero, sizeof(zero));
-            fsync(fd);
+        if (read(fd, buf, sizeof(buf)) == sizeof(buf)) {
+            if (memcmp(buf, kMagic, sizeof(kMagic)) == 0) {
+                boot_cm11 = 1;
+            } else if (memcmp(buf, kChargerMagic, sizeof(kChargerMagic)) == 0) {
+                boot_cm11 = 1;
+                boot_charger = 1;
+            }
+            if (boot_cm11) {
+                char zero[16];
+                memset(zero, 0, sizeof(zero));
+                lseek(fd, 0, SEEK_SET);
+                (void)write(fd, zero, sizeof(zero));
+                fsync(fd);
+            }
         }
         close(fd);
     }
@@ -181,6 +189,10 @@ int main(int argc, char **argv, char **envp) {
 
     if (boot_cm11) {
         extract_cpio_gz("/boot_cm11.cpio.gz");
+        if (boot_charger) {
+            int cfd = open("/.charger_mode", O_CREAT | O_WRONLY | O_TRUNC, 0600);
+            if (cfd >= 0) close(cfd);
+        }
     } else {
         extract_cpio_gz("/boot_twrp.cpio.gz");
     }

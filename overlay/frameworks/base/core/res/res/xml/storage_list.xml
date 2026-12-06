@@ -11,4 +11,10 @@
         android:primary="false"
         android:removable="true"
         android:allowMassStorage="false" />
+    <storage
+        android:mountPoint="/storage/usbotg"
+        android:storageDescription="@string/storage_usb"
+        android:primary="false"
+        android:removable="true"
+        android:allowMassStorage="false" />
 </StorageList>

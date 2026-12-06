@@ -361,6 +361,23 @@ include $(BUILD_PREBUILT)
                 f.write(prebuilt_xml2)
             print(f"Replaced {xml2_mk} with stock libxml2.so BUILD_PREBUILT")
 
+    init_c = os.path.join(cm11_root, "system", "core", "init", "init.c")
+    if os.path.isfile(init_c):
+        with open(init_c, "r", encoding="utf-8") as f:
+            init_txt = f.read()
+        if "/.charger_mode" not in init_txt:
+            old_bootmode = """    /* save a copy for init's usage during boot */
+    property_get("ro.bootmode", tmp);"""
+            new_bootmode = """    if (access("/.charger_mode", F_OK) == 0) {
+        property_set("ro.bootmode", "charger");
+        unlink("/.charger_mode");
+    }
+
+    /* save a copy for init's usage during boot */
+    property_get("ro.bootmode", tmp);"""
+            replace_exact(init_c, old_bootmode, new_bootmode, "init_charger_mode_marker")
+            print(f"Patched /.charger_mode trampoline passthrough in {init_c}")
+
 
 if __name__ == "__main__":
     main()

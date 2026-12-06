@@ -140,15 +140,24 @@ def patch_so(src, dst):
     dyn_off = dyn_sz = None
     last_load_idx = None
     max_va_end = 0
+    max_fo_end = 0
+    free_slot_idx = None
     for i in range(e_phnum):
         p_type, p_off, p_va, p_pa, p_fsz, p_msz, p_flags, p_align = struct.unpack_from(
             '<IIIIIIII', data, e_phoff + i * e_phentsize
         )
         if p_type == 2:
             dyn_off, dyn_sz = p_off, p_fsz
-        if p_type == 1 and (p_va + p_msz) > max_va_end:
-            max_va_end = p_va + p_msz
-            last_load_idx = i
+        if p_type == 1:
+            if (p_va + p_msz) > max_va_end:
+                max_va_end = p_va + p_msz
+                last_load_idx = i
+            if (p_off + p_fsz) > max_fo_end:
+                max_fo_end = p_off + p_fsz
+        elif p_type == 0x6474E551 and free_slot_idx is None:  # PT_GNU_STACK
+            free_slot_idx = i
+        elif p_type == 3 and free_slot_idx is None:  # PT_INTERP fallback
+            free_slot_idx = i
 
     has_sysv_hash = False
     gnu_hash_idx = None
@@ -207,16 +216,22 @@ def patch_so(src, dst):
     ph_pos = e_phoff + last_load_idx * e_phentsize
     p_type, p_off, p_va, p_pa, p_fsz, p_msz, p_flags, p_align = struct.unpack_from('<IIIIIIII', data, ph_pos)
 
-    bss_start_fo = p_off + p_fsz
-    bss_end_fo = p_off + p_msz
-    extra_start_fo = (bss_end_fo + 0xFFF) & ~0xFFF
-
-    out = bytearray(orig[:bss_start_fo])
-    out += b'\x00' * (extra_start_fo - len(out))
+    use_extra_load = (free_slot_idx is not None) and ((p_msz - p_fsz) > 0x1000)
+    if use_extra_load:
+        extra_start_fo = (max_fo_end + 0xFFF) & ~0xFFF
+        extra_va_base = (max_va_end + 0xFFF) & ~0xFFF
+        out = bytearray(orig[:max_fo_end])
+        out += b'\x00' * (extra_start_fo - len(out))
+    else:
+        bss_start_fo = p_off + p_fsz
+        bss_end_fo = p_off + p_msz
+        extra_start_fo = (bss_end_fo + 0xFFF) & ~0xFFF
+        out = bytearray(orig[:bss_start_fo])
+        out += b'\x00' * (extra_start_fo - len(out))
 
     cur_fo = extra_start_fo
     if hash_bytes:
-        hash_va = p_va + (cur_fo - p_off)
+        hash_va = (extra_va_base + (cur_fo - extra_start_fo)) if use_extra_load else (p_va + (cur_fo - p_off))
         out += hash_bytes
         cur_fo = len(out)
         if gnu_hash_idx is not None:
@@ -229,7 +244,7 @@ def patch_so(src, dst):
         pad = ((cur_fo + 15) & ~15) - cur_fo
         out += b'\x00' * pad
         cur_fo = len(out)
-        rel_va = p_va + (cur_fo - p_off)
+        rel_va = (extra_va_base + (cur_fo - extra_start_fo)) if use_extra_load else (p_va + (cur_fo - p_off))
         out += rel_bytes
         cur_fo = len(out)
         struct.pack_into('<II', out, dyn_off + aps_va_idx, 17, rel_va)
@@ -237,9 +252,26 @@ def patch_so(src, dst):
         if not has_relent and first_null_idx is not None and (first_null_idx + 8) < dyn_sz:
             struct.pack_into('<II', out, dyn_off + first_null_idx, 19, 8)
 
-    new_fsz = cur_fo - p_off
-    new_msz = new_fsz
-    struct.pack_into('<IIIIIIII', out, ph_pos, p_type, p_off, p_va, p_pa, new_fsz, new_msz, p_flags, p_align)
+    if use_extra_load:
+        extra_sz = cur_fo - extra_start_fo
+        slot_pos = e_phoff + free_slot_idx * e_phentsize
+        struct.pack_into(
+            '<IIIIIIII',
+            out,
+            slot_pos,
+            1,
+            extra_start_fo,
+            extra_va_base,
+            extra_va_base,
+            extra_sz,
+            extra_sz,
+            4,
+            0x1000,
+        )
+    else:
+        new_fsz = cur_fo - p_off
+        new_msz = new_fsz
+        struct.pack_into('<IIIIIIII', out, ph_pos, p_type, p_off, p_va, p_pa, new_fsz, new_msz, p_flags, p_align)
 
     fixed_va = fix_min_vaddr(out)
 

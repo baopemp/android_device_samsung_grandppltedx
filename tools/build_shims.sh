@@ -36,8 +36,10 @@ NDK_NM="$(dirname "$NDK_CLANG")/llvm-nm"
   -o "$OUT_DIR/lib/hw/audio.primary.mt6735.so" "$REPO_ROOT/shim/audio_mt6735_wrapper.c" -ldl
 "$NDK_CLANG" -shared -fPIC -O2 -Wall -Wl,-soname,hwcomposer.mt6735.so -Wl,--hash-style=both \
   -o "$OUT_DIR/lib/hw/hwcomposer.mt6735.so" "$REPO_ROOT/shim/hwcomposer_mt6735_wrapper.c" -ldl
+"$NDK_CLANG" -shared -fPIC -O2 -Wall -Wl,-soname,camera.mt6735.so -Wl,--hash-style=both \
+  -o "$OUT_DIR/lib/hw/camera.mt6735.so" "$REPO_ROOT/shim/camera_mt6735_wrapper.c" -ldl -llog
 
-for lib in "$OUT_DIR/lib/hw/audio.primary.mt6735.so" "$OUT_DIR/lib/hw/hwcomposer.mt6735.so" "$OUT_DIR/lib/libshim_kitkat.so" "$OUT_DIR/lib/libbt-vendor.so"; do
+for lib in "$OUT_DIR/lib/hw/audio.primary.mt6735.so" "$OUT_DIR/lib/hw/camera.mt6735.so" "$OUT_DIR/lib/hw/hwcomposer.mt6735.so" "$OUT_DIR/lib/libshim_kitkat.so" "$OUT_DIR/lib/libbt-vendor.so"; do
   if "$NDK_NM" -u "$lib" | grep -qE "stderr|stdout|__errno_location|fprintf|__fprintf_chk"; then
     echo "ERROR: unexpected glibc/stdio symbol in $lib" >&2
     "$NDK_NM" -u "$lib"
@@ -62,6 +64,7 @@ expected = [
     "lib/libRScpp.so",
     "lib/libion.so",
     "lib/hw/audio.primary.mt6735.so",
+    "lib/hw/camera.mt6735.so",
     "lib/hw/hwcomposer.mt6735.so",
     "lib/hw/lights.mt6735.so",
     "lib/hw/power.mt6735.so",

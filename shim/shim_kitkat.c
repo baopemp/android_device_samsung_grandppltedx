@@ -805,3 +805,270 @@ extern unsigned int umask(unsigned int mask);
 unsigned int __umask_chk(unsigned int mask) {
     return umask(mask);
 }
+
+extern void *memset(void *s, int c, size_t n);
+extern void *memcpy(void *dest, const void *src, size_t n);
+extern size_t strlen(const char *s);
+extern int strcmp(const char *s1, const char *s2);
+extern char *strstr(const char *haystack, const char *needle);
+extern long strtol(const char *nptr, char **endptr, int base);
+extern void *malloc(size_t size);
+extern void free(void *ptr);
+
+static int shim_cutils_property_get(const char *key, char *val, const char *def) {
+    typedef int (*pg_fn)(const char *, char *, const char *);
+    static pg_fn fn = 0;
+    if (!fn) {
+        void *h = dlopen("libcutils.so", 0);
+        if (h) fn = (pg_fn)dlsym(h, "property_get");
+    }
+    if (fn) return fn(key, val, def);
+    if (val && def) {
+        size_t n = strlen(def);
+        if (n > 91) n = 91;
+        memcpy(val, def, n);
+        val[n] = '\0';
+        return (int)n;
+    }
+    return 0;
+}
+
+int property_get_bool(const char *key, int default_value) {
+    char buf[92];
+    if (!key) return default_value ? 1 : 0;
+    int len = shim_cutils_property_get(key, buf, "");
+    if (len <= 0) return default_value ? 1 : 0;
+    if (strcmp(buf, "0") == 0 || strcmp(buf, "false") == 0 || strcmp(buf, "FALSE") == 0 ||
+        strcmp(buf, "n") == 0 || strcmp(buf, "N") == 0 ||
+        strcmp(buf, "no") == 0 || strcmp(buf, "NO") == 0 ||
+        strcmp(buf, "off") == 0 || strcmp(buf, "OFF") == 0) {
+        return 0;
+    }
+    if (strcmp(buf, "1") == 0 || strcmp(buf, "true") == 0 || strcmp(buf, "TRUE") == 0 ||
+        strcmp(buf, "y") == 0 || strcmp(buf, "Y") == 0 ||
+        strcmp(buf, "yes") == 0 || strcmp(buf, "YES") == 0 ||
+        strcmp(buf, "on") == 0 || strcmp(buf, "ON") == 0) {
+        return 1;
+    }
+    return default_value ? 1 : 0;
+}
+
+int32_t property_get_int32(const char *key, int32_t default_value) {
+    char buf[92];
+    if (!key) return default_value;
+    int len = shim_cutils_property_get(key, buf, "");
+    if (len <= 0) return default_value;
+    char *end = 0;
+    long v = strtol(buf, &end, 0);
+    if (!end || end == buf || *end != '\0') return default_value;
+    return (int32_t)v;
+}
+
+int __android_log_bswrite(int32_t tag, const void *payload, size_t len) {
+    (void)tag; (void)payload; (void)len;
+    return 0;
+}
+
+const char _ZN7android16CameraParameters26PIXEL_FORMAT_YUV420SP_NV21E[] = "nv21";
+const char _ZN7android16CameraParameters26KEY_CAPTURE_BURST_FILEPATHE[] = "capture-burst-filepath";
+
+typedef int (*gbm_lock_ycbcr_fn)(void *self, const void *handle, int usage, const void *bounds, void *ycbcr);
+int _ZN7android19GraphicBufferMapper9lockYCbCrEPK13native_handlejRKNS_4RectEP13android_ycbcr(
+    void *self, const void *handle, uint32_t usage, const void *bounds, void *ycbcr) {
+    static gbm_lock_ycbcr_fn fn = 0;
+    if (!fn) {
+        void *h = dlopen("libui.so", 0);
+        if (h) fn = (gbm_lock_ycbcr_fn)dlsym(h, "_ZN7android19GraphicBufferMapper9lockYCbCrEPK13native_handleiRKNS_4RectEP13android_ycbcr");
+    }
+    return fn ? fn(self, handle, (int)usage, bounds, ycbcr) : -1;
+}
+
+void *_ZN7android13SensorManager21getInstanceForPackageERKNS_8String16E(const void *pkg) {
+    static void *g_sm = 0;
+    (void)pkg;
+    if (g_sm) return g_sm;
+    void *h = dlopen("libgui.so", 0);
+    if (!h) return 0;
+    typedef void *(*sm_get_instance_fn)(void);
+    sm_get_instance_fn fn = (sm_get_instance_fn)dlsym(h, "_ZN7android9SingletonINS_13SensorManagerEE11getInstanceEv");
+    if (fn) {
+        g_sm = fn();
+        if (g_sm) return g_sm;
+    }
+    void **sinst = (void **)dlsym(h, "_ZN7android9SingletonINS_13SensorManagerEE9sInstanceE");
+    if (sinst && *sinst) {
+        g_sm = *sinst;
+        return g_sm;
+    }
+    typedef void *(*sm_ctor_fn)(void *);
+    sm_ctor_fn ctor = (sm_ctor_fn)dlsym(h, "_ZN7android13SensorManagerC1Ev");
+    if (ctor) {
+        void *obj = malloc(64);
+        if (obj) {
+            memset(obj, 0, 64);
+            ctor(obj);
+            if (sinst) *sinst = obj;
+            g_sm = obj;
+            return g_sm;
+        }
+    }
+    return 0;
+}
+
+typedef void (*sm_create_eq_fn)(void *sret, void *self);
+void _ZN7android13SensorManager16createEventQueueENS_7String8Ei(void *sret, void *self, void *name, int mode) {
+    static sm_create_eq_fn fn = 0;
+    (void)name; (void)mode;
+    if (!sret) return;
+    *(void **)sret = 0;
+    if (!self) return;
+    if (!fn) {
+        void *h = dlopen("libgui.so", 0);
+        if (h) fn = (sm_create_eq_fn)dlsym(h, "_ZN7android13SensorManager16createEventQueueEv");
+    }
+    if (fn) fn(sret, self);
+}
+
+typedef void (*str16_setto_fn)(void *self, const uint16_t *str, size_t len);
+void _ZN7android8String165setToEPKDsj(void *self, const uint16_t *str, size_t len) {
+    static str16_setto_fn fn = 0;
+    if (!fn) {
+        void *h = dlopen("libutils.so", 0);
+        if (h) fn = (str16_setto_fn)dlsym(h, "_ZN7android8String165setToEPKtj");
+    }
+    if (fn) fn(self, str, len);
+}
+
+typedef void (*as_binder_const_fn)(void *sret, const void *iface);
+void _ZN7android10IInterface8asBinderEPKS0_(void *sret, const void *iface) {
+    static as_binder_const_fn fn = 0;
+    if (!sret) return;
+    if (!iface) {
+        *(void **)sret = 0;
+        return;
+    }
+    if (!fn) {
+        void *h = dlopen("libbinder.so", 0);
+        if (h) fn = (as_binder_const_fn)dlsym(h, "_ZNK7android10IInterface8asBinderEv");
+    }
+    if (fn) fn(sret, iface);
+    else *(void **)sret = 0;
+}
+
+int _ZN7android7String89removeAllEPKc(void **self, const char *others) {
+    typedef int (*str8_setto_fn)(void *self, const char *str, size_t len);
+    static str8_setto_fn fn = 0;
+    if (!self || !*self || !others || !*others) return 0;
+    const char *src = (const char *)(*self);
+    const char *first = strstr(src, others);
+    if (!first) return 0;
+    if (!fn) {
+        void *h = dlopen("libutils.so", 0);
+        if (h) fn = (str8_setto_fn)dlsym(h, "_ZN7android7String85setToEPKcj");
+    }
+    if (!fn) return 0;
+    size_t slen = strlen(src);
+    size_t olen = strlen(others);
+    char *buf = (char *)malloc(slen + 1);
+    if (!buf) return 0;
+    const char *cur = src;
+    char *dst = buf;
+    const char *hit = first;
+    while (hit) {
+        size_t chunk = (size_t)(hit - cur);
+        if (chunk > 0) {
+            memcpy(dst, cur, chunk);
+            dst += chunk;
+        }
+        cur = hit + olen;
+        hit = strstr(cur, others);
+    }
+    size_t rem = strlen(cur);
+    if (rem > 0) {
+        memcpy(dst, cur, rem);
+        dst += rem;
+    }
+    *dst = '\0';
+    fn((void *)self, buf, (size_t)(dst - buf));
+    free(buf);
+    return 1;
+}
+
+void *_ZN7android10BufferItemC1Ev(void *self) {
+    typedef void *(*bi_ctor_fn)(void *);
+    static bi_ctor_fn fn = 0;
+    if (!self) return 0;
+    memset(self, 0, 0x58);
+    if (!fn) {
+        void *h = dlopen("libgui.so", 0);
+        if (h) fn = (bi_ctor_fn)dlsym(h, "_ZN7android22IGraphicBufferConsumer10BufferItemC1Ev");
+    }
+    if (fn) fn(self);
+    return self;
+}
+
+void *_ZN7android10BufferItemD1Ev(void *self) {
+    return self;
+}
+
+int _ZN7android12ConsumerBase20setDefaultBufferSizeEjj(void *self, uint32_t w, uint32_t h) {
+    typedef int (*fn_t)(void *, uint32_t, uint32_t);
+    static fn_t fn = 0;
+    if (!fn) {
+        void *lib = dlopen("libgui.so", 0);
+        if (lib) fn = (fn_t)dlsym(lib, "_ZN7android18BufferItemConsumer20setDefaultBufferSizeEjj");
+    }
+    return fn ? fn(self, w, h) : -38;
+}
+
+int _ZN7android12ConsumerBase22setDefaultBufferFormatEi(void *self, int format) {
+    typedef int (*fn_t)(void *, uint32_t);
+    static fn_t fn = 0;
+    if (!fn) {
+        void *lib = dlopen("libgui.so", 0);
+        if (lib) fn = (fn_t)dlsym(lib, "_ZN7android18BufferItemConsumer22setDefaultBufferFormatEj");
+    }
+    return fn ? fn(self, (uint32_t)format) : -38;
+}
+
+void *_ZN7android18BufferItemConsumerC1ERKNS_2spINS_22IGraphicBufferConsumerEEEjib(
+    void *self, void **sp_cons, uint32_t maxLockedBuffers, int consumerUsage, int controlledByApp) {
+    typedef void *(*fn_t)(void *, void **, uint32_t, int, int);
+    static fn_t fn = 0;
+    if (!fn) {
+        void *lib = dlopen("libgui.so", 0);
+        if (lib) fn = (fn_t)dlsym(lib, "_ZN7android18BufferItemConsumerC1ERKNS_2spINS_11BufferQueueEEEjib");
+    }
+    if (!sp_cons || !*sp_cons || !fn) return self;
+    void *bq = (uint8_t *)(*sp_cons) - 16;
+    return fn(self, &bq, maxLockedBuffers, consumerUsage, controlledByApp);
+}
+
+int _ZN7android18BufferItemConsumer13acquireBufferEPNS_10BufferItemExb(
+    void *self, void *item, int64_t presentWhen, int waitForFence) {
+    typedef int (*fn_t)(void *, void *, int64_t, int);
+    static fn_t fn = 0;
+    (void)waitForFence;
+    if (!fn) {
+        void *lib = dlopen("libgui.so", 0);
+        if (lib) fn = (fn_t)dlsym(lib, "_ZN7android18BufferItemConsumer13acquireBufferEPNS_22IGraphicBufferConsumer10BufferItemExb");
+    }
+    return fn ? fn(self, item, presentWhen, waitForFence) : -38;
+}
+
+int _ZN7android18BufferItemConsumer13releaseBufferERKNS_10BufferItemERKNS_2spINS_5FenceEEE(
+    void *self, const void *item, const void *releaseFence) {
+    typedef int (*fn_t)(void *, const void *, const void *);
+    static fn_t fn = 0;
+    if (!fn) {
+        void *lib = dlopen("libgui.so", 0);
+        if (lib) fn = (fn_t)dlsym(lib, "_ZN7android18BufferItemConsumer13releaseBufferERKNS_22IGraphicBufferConsumer10BufferItemERKNS_2spINS_5FenceEEE");
+    }
+    return fn ? fn(self, item, releaseFence) : -38;
+}
+
+void *createCam3Device(const void *name, int id) {
+    (void)name;
+    (void)id;
+    return 0;
+}

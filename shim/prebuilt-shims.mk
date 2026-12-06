@@ -8,6 +8,7 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_SHIM_PREBUILT_DIR)/lib/libRScpp.so:system/lib/libRScpp.so \
     $(LOCAL_SHIM_PREBUILT_DIR)/lib/libion.so:system/lib/libion.so \
     $(LOCAL_SHIM_PREBUILT_DIR)/lib/hw/audio.primary.mt6735.so:system/lib/hw/audio.primary.mt6735.so \
+    $(LOCAL_SHIM_PREBUILT_DIR)/lib/hw/camera.mt6735.so:system/lib/hw/camera.mt6735.so \
     $(LOCAL_SHIM_PREBUILT_DIR)/lib/hw/hwcomposer.mt6735.so:system/lib/hw/hwcomposer.mt6735.so \
     $(LOCAL_SHIM_PREBUILT_DIR)/lib/hw/lights.mt6735.so:system/lib/hw/lights.mt6735.so \
     $(LOCAL_SHIM_PREBUILT_DIR)/lib/hw/power.mt6735.so:system/lib/hw/power.mt6735.so
