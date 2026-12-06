@@ -75,6 +75,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
     rild.libargs=-d /dev/ttyC0 \
     ro.telephony.default_network=9,9 \
     telephony.lteOnGsmDevice=1 \
+    ro.bt.bdaddr_path=/efs/bluetooth/bt_addr \
     ro.mtk_enable_md1=1 \
     ro.mtk_lte_support=1 \
     ro.mtk_gemini_support=1 \
