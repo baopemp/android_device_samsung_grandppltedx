@@ -189,4 +189,17 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PROP_DIR)/lib/libvcodec_utility.so:system/lib/libvcodec_utility.so \
     $(LOCAL_PROP_DIR)/lib/libvcodecdrv.so:system/lib/libvcodecdrv.so \
     $(LOCAL_PROP_DIR)/lib/libvp8dec_sa.ca7.so:system/lib/libvp8dec_sa.ca7.so \
-    $(LOCAL_PROP_DIR)/xbin/mnld:system/xbin/mnld
+    $(LOCAL_PROP_DIR)/xbin/mnld:system/xbin/mnld \
+    $(LOCAL_PROP_DIR)/lib/libfmcust.so:system/lib/libfmcust.so \
+    $(LOCAL_PROP_DIR)/lib/libfmjni.so:system/lib/libfmjni.so \
+    $(LOCAL_PROP_DIR)/etc/firmware/mt6627/mt6627_fm_v1_coeff.bin:system/etc/firmware/mt6627/mt6627_fm_v1_coeff.bin \
+    $(LOCAL_PROP_DIR)/etc/firmware/mt6627/mt6627_fm_v1_patch.bin:system/etc/firmware/mt6627/mt6627_fm_v1_patch.bin \
+    $(LOCAL_PROP_DIR)/etc/firmware/mt6627/mt6627_fm_v2_coeff.bin:system/etc/firmware/mt6627/mt6627_fm_v2_coeff.bin \
+    $(LOCAL_PROP_DIR)/etc/firmware/mt6627/mt6627_fm_v2_patch.bin:system/etc/firmware/mt6627/mt6627_fm_v2_patch.bin \
+    $(LOCAL_PROP_DIR)/etc/firmware/mt6627/mt6627_fm_v3_coeff.bin:system/etc/firmware/mt6627/mt6627_fm_v3_coeff.bin \
+    $(LOCAL_PROP_DIR)/etc/firmware/mt6627/mt6627_fm_v3_patch.bin:system/etc/firmware/mt6627/mt6627_fm_v3_patch.bin \
+    $(LOCAL_PROP_DIR)/etc/firmware/mt6627/mt6627_fm_v4_coeff.bin:system/etc/firmware/mt6627/mt6627_fm_v4_coeff.bin \
+    $(LOCAL_PROP_DIR)/etc/firmware/mt6627/mt6627_fm_v4_patch.bin:system/etc/firmware/mt6627/mt6627_fm_v4_patch.bin \
+    $(LOCAL_PROP_DIR)/etc/firmware/mt6627/mt6627_fm_v5_coeff.bin:system/etc/firmware/mt6627/mt6627_fm_v5_coeff.bin \
+    $(LOCAL_PROP_DIR)/etc/firmware/mt6627/mt6627_fm_v5_patch.bin:system/etc/firmware/mt6627/mt6627_fm_v5_patch.bin \
+    $(LOCAL_PROP_DIR)/app/SpiritF.apk:system/app/SpiritF.apk

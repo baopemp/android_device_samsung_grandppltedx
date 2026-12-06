@@ -33,4 +33,4 @@
 /dev/ttyC*                0660   radio      radio
 /dev/eemcs*               0660   radio      radio
 /dev/umts_*               0660   radio      radio
-/dev/fm                   0660   system     audio
+/dev/fm                   0666   system     audio
