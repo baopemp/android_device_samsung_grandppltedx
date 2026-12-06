@@ -1,37 +1,132 @@
-# android_device_samsung_grandppltedx (LineageOS 11.0 / Android 4.4.4 KitKat)
+# CyanogenMod 11.0 (Android 4.4.4 KitKat) for Samsung Galaxy J2 Prime (`grandppltedx`)
 
-Bare-bones, KitKat-verified LineageOS 11.0 device tree for the Samsung Galaxy J2 Prime / Grand Prime Plus (`SM-G532G`, `grandppltedx`, MediaTek `MT6737T` / `mt6735`, ARMv7 32-bit kernel `3.18.x`, Mali-T720 MP2 GPU, `540x960` qHD display).
+Self-contained CyanogenMod 11.0 device tree, KitKat compatibility shims, pre-patched vendor blobs, and `PWR_WP`-free `6.51 GiB` userdata tools for the Samsung Galaxy J2 Prime / Grand Prime Plus (`SM-G532G`, MediaTek `MT6737T` / `mt6735`, ARMv7 32-bit, Mali-T720 MP2, `540x960` qHD, 8 GB eMMC).
 
-This tree is built from scratch for `cm-11.0` rather than forked 1:1 from newer Android branches. Subsystems are committed and documented only after on-device verification.
+This repository requires no phone dump to build: all verified proprietary blobs, NDK shims, source patches, and GitHub Actions workflows are included directly in the tree.
 
-## Provenance
+## Current Status
 
-* Reference original device tree: `almondnguyen/android_device_samsung_grandppltedx` (`cm-14.1`, `cm-13.0` through `lineage-18.1`).
-* Reference fork for kernel and vendor blobs: `RodrigoAyuso/android_device_samsung_grandppltedx` (`cm-14.1`) and `RodrigoAyuso/android_kernel_samsung_grandppltedx` (`main`).
+| Subsystem | Status | Notes |
+| :--- | :--- | :--- |
+| Boot, UI, Storage, USB | Working | Cold boot to `sys.boot_completed=1`, internal FUSE + microSD (`sdcard1`), `mtp,adb`, `512 MB` ZRAM, root ADB |
+| Graphics & Display | Working | Mali-T720 MP2 (`EGL 1.4`, `OpenGL ES 3.1`), `60 fps` HWC (`hwcomposer.mt6735.so`), brightness (`lights.mt6735.so`) |
+| Audio Playback | Working | TinyALSA HAL (`audio.primary.mt6735.so`), `CLASSAB` `12Db` speaker (`+11.31 dB` over unity), `0Db` headset |
+| Wi-Fi & Wi-Fi Direct | Working | `/efs` factory MAC (no `NVRAM WARNING`), 2.4 GHz and 5 GHz `nl80211` station, `p2p0`, `hostapd` |
+| Bluetooth | Working | `com.android.bluetooth`, `/dev/stpbt`, `libbt-vendor.so` KitKat callback bridge, active discovery |
+| GPS & Sensors | Working | `mnld`, `mtk_agpsd`, `gps.default.so` NMEA via `LocationManager`, `BMA254` accelerometer, `STK3013` proximity |
+| Video Decode | Partial | Software `OMX.ffmpeg` H.264/HEVC works; hardware MTK OMX decode/encode is pending |
+| Telephony / RIL | WIP | Kernel `ccci`/`md1_cldma` active; MTK RIL daemon and modem bring-up pending |
+| Camera & Flashlight | WIP | Kernel camera/torch nodes present; MT6737T camera HAL and Torch app wiring pending |
 
-## Verified Working
+## Downloads (Releases)
 
-* Boot and core userspace (`init`, `ueventd`, `/nvdata` NVRAM mount with `/data/nvram` symlink and `service.nvram_init=Ready`, `servicemanager`, `SurfaceFlinger`, `zygote`, `system_server`, `com.android.systemui`, `com.cyanogenmod.trebuchet`, `sys.boot_completed=1`, root ADB).
-* Hardware-accelerated Mali-T720 graphics (`EGL 1.4 Midgard-r7p0-02rel0`, `OpenGL ES 3.1`, HWUI `OpenGLRenderer` with `USE_OPENGL_RENDERER := true` and `ro.opengles.version=196608`).
-* Tear-free `60 fps` display presentation (`hwcomposer.mt6735.so` with cached-ION `libion.so`, NEON 64-byte burst copy, synchronous `FBIOPAN_DISPLAY`, and `FBIOBLANK` sleep/wake) plus backlight brightness control (`lights.mt6735.so`).
-* Audio HAL (`audio.primary.mt6735.so` built with NDK Bionic, unity `0Db` `Audio_Speaker_PGA_gain`, zero underruns or clipping in `AudioFlinger`) and software H.264/HEVC video decoding (`libstagefright_soft_ffmpegvdec.so`, `media_codecs.xml`, `libstagefrighthw.so`).
-* Wi-Fi station and SoftAP toolchain (`wmt_loader`, `6620_launcher`, `/dev/wmtWifi`, patched `libhardware_legacy.so` with `WIFI_DRIVER_STATE_CTRL_PARAM`, `nl80211` `wpa_supplicant`, `wpa_cli`, `hostapd`, `lib_driver_cmd_mt66xx`, scanning 2.4 GHz and 5 GHz APs in Settings).
-* Bluetooth (`com.android.bluetooth`, `/dev/stpbt`, `libbt-vendor.so` KitKat-to-Nougat callback adapter over `libbt-vendor_mtk.so` and `libbluetooth_mtk.so`, active device discovery in Settings).
-* GPS and AGPS (`mnld`, `mtk_agpsd`, `gps.default.so`, `libcurl.so`, `/sys/class/gpsdrv/mtkgps/*` permissions, Android `LocationManager` `gps` provider streaming live NMEA over `/dev/stpgps`).
-* Hardware sensors (`sensors.mt6735.so`, `BMA254 Acceleration Sensor` and `STK3013 Proximity Sensor` active in `SensorService`).
-* Internal storage FUSE daemon, removable microSD mount, USB `mtp,adb`, `512 MB` ZRAM swap, `power.mt6735.so`, touchscreen (`bt541_ts`), hardware keys (`gpio_keys.kl`, `sec_touchscreen.kl`), and battery/vibrator sysfs.
+Prebuilt, on-device verified binaries are published on the [GitHub Releases](https://github.com/baopemp/android_device_samsung_grandppltedx/releases/latest) page:
 
-## Work In Progress
+| File | Purpose | Target Slot / Tool |
+| :--- | :--- | :--- |
+| `cm-11.0-20261206-UNOFFICIAL-grandppltedx.zip` | Complete flashable CM-11.0 ROM (includes `CLASSAB 12Db` audio and `/efs` MAC fix) | TWRP Install |
+| `recovery_dual.img` | Dual-slot CM-11.0 + patched TWRP (skips read-only prompt, persists settings, `PWR_WP`-free) | `recovery` (`mmcblk0p13`) |
+| `boot_trampoline.img` | 1-second normal-boot trampoline to enter `boot_mode == 2` without `PWR_WP` | `boot` (`mmcblk0p14`) |
+| `pgpt_651gb.tar` | Optional repartition table (`576 MiB` `/system`, `16 MiB` `/cache`, `6.51 GiB` `/data`) | Odin `AP` slot |
+| `pgpt_stock_restore.tar` | Restores stock Samsung GPT (`3.0 GiB` `/system`, `4.0 GiB` `/data`) | Odin `AP` slot |
+| `SHA256SUMS.txt` | SHA-256 verification checksums for all release files | Host verification |
 
-* Cellular RIL and camera.
+## Installation Guide (Any `SM-G532G` / `grandppltedx`)
 
-## Layout
+Always back up your internal storage and `EFS` before flashing. Ensure OEM Unlock / FRP Lock is `OFF` in Download Mode (`VolDown + Home + Power`).
 
-* `BoardConfig.mk`, `device.mk`, `cm.mk`, `lineage.mk`, `Android.mk`, `AndroidProducts.mk`, `vendorsetup.sh`, `recovery.fstab`: Minimal `cm-11.0` product and board definitions including `libcurl`, `libstagefright_soft_ffmpegvdec`, Wi-Fi HAL properties, proprietary blobs, and compiled shims.
-* `proprietary-files.txt` and `proprietary/`: KitKat-patched Mali-T720, WCN firmware, NVRAM, Bluetooth, GPS, and sensor vendor blobs with `proprietary/proprietary-blobs.mk`.
-* `rootdir/`: Verified `fstab.mt6735`, `init.mt6735.rc`, and `ueventd.mt6735.rc`.
-* `configs/` and `keylayout/`: Graphics (`egl.cfg`), audio/media (`audio_policy.conf`, `media_codecs.xml`), Wi-Fi (`configs/wifi/*.conf`), AGPS (`agps_profiles_conf2.xml`), permission XMLs, and key layouts.
-* `patches/`: CI source patches (`apply_cm11_patches.py`) for HWUI, Wi-Fi `WIFI_DRIVER_STATE_CTRL_PARAM`, and `external/ffmpeg`.
-* `shim/`: Pure-C KitKat Bionic compatibility shim (`libshim_kitkat.so`), KitKat Bluetooth vendor callback adapter (`libbt-vendor.so`), HWC 1.1 bridge (`hwcomposer.mt6735.so`), backlight HAL (`lights.mt6735.so`), NDK TinyALSA audio HAL (`audio_mt6735.c`), stub HALs, and `prebuilt-shims.mk`.
-* `wifi/`: `lib_driver_cmd_mt66xx` static library for `wpa_supplicant` and `hostapd`.
-* `tools/`: Self-contained shim builder (`build_shims.sh`) and ELF patching utilities (`patch_mali_all.py`, `alias_ndk_libcpp.py`, `patch_cm11_boot.py`) for running Marshmallow/Nougat blobs on KitKat's linker.
+### Option A: Standard Install (Stock Partition Layout, `4.0 GiB` `/data`)
+
+1. Flash TWRP (`recovery_dual.img` or any `grandpplte` TWRP) and boot into TWRP (`VolUp + Home + Power`).
+2. Wipe `System`, `Data`, `Cache`, and `Dalvik Cache` (or Format Data if coming from stock TouchWiz).
+3. Copy `cm-11.0-20261206-UNOFFICIAL-grandppltedx.zip` to the phone and install it in TWRP.
+4. Reboot to System. First boot takes roughly 60 seconds for initial dexopt.
+
+### Option B: Expanded `6.51 GiB` `/data` Install (Recommended, `+2.50 GiB` Reclaimed)
+
+Stock `lk.bin` write-protects the `3.0 GiB` `system` region (`PWR_WP`) on normal boot (`boot_mode == 0`), but skips `system` `PWR_WP` on recovery boot (`boot_mode == 2`) when header byte `0x3b != 'K'`. Using `boot_trampoline.img` + `recovery_dual.img` unlocks the full `6.51 GiB` `/data` with zero bootloader modifications and zero brick risk:
+
+1. In TWRP, flash `recovery_dual.img` to the `Recovery` partition (`mmcblk0p13`), then reboot into Download Mode (`VolDown + Home + Power`).
+2. In Odin, load `pgpt_651gb.tar` into the `AP` slot and click Start. The phone reboots into TWRP with the new layout (`576 MiB` `/system`, `16 MiB` `/cache`, `1 MiB` `/hidden`, `6.51 GiB` `/data`).
+3. In TWRP, format `System`, `Cache`, and `Data` as `ext4` (optionally run `tune2fs -m 0` on `mmcblk0p26` and `mmcblk0p29` via ADB shell for `0%` reserved blocks).
+4. Install `cm-11.0-20261206-UNOFFICIAL-grandppltedx.zip` in TWRP.
+5. Flash `boot_trampoline.img` to the `Boot` partition (`mmcblk0p14`) in TWRP (`Install` -> `Install Image` -> `Boot`).
+6. Reboot to System. Normal power-on and `adb reboot` automatically trampoline into CM-11.0 without `PWR_WP`; `adb reboot recovery` or `VolUp + Home + Power` enters TWRP directly.
+
+To revert to the stock partition table at any time, flash `pgpt_stock_restore.tar` in Odin's `AP` slot and reformat `System`, `Cache`, and `Data` in TWRP.
+
+## Building From Source
+
+### Method 1: One-Click GitHub Actions CI (Recommended)
+
+1. Fork this repository on GitHub.
+2. Open the **Actions** tab and select **Build CyanogenMod 11.0 (grandppltedx)**.
+3. Click **Run workflow** (optionally set `clean_build=true` for a clean rebuild).
+4. Wait for the job to complete and download the `cm11-grandppltedx-ota` artifact containing the flashable OTA zip and `boot.img`.
+
+For fast shim/HAL-only iteration (`~15` seconds), run the **Build KitKat Shims** workflow.
+
+### Method 2: Local Build (Ubuntu 22.04 x86_64)
+
+1. Install build prerequisites (OpenJDK 7 or 8 for `cm-11.0`, `gcc-arm-linux-gnueabi`, Android NDK, `repo`, `ccache`, `python2`, `python3`, `bc`, `bison`, `flex`, `gperf`, `libxml2-utils`, `lzop`, `zlib1g-dev`):
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git-core gnupg flex bison gperf build-essential zip curl \
+  zlib1g-dev gcc-multilib g++-multilib libc6-dev-i386 lib32ncurses5-dev \
+  x11proto-core-dev libx11-dev lib32z1-dev ccache libgl1-mesa-dev libxml2-utils \
+  xsltproc unzip lzop bc python3 gcc-arm-linux-gnueabi
+```
+
+2. Sync the `cm-11.0` source tree and clone this device tree into `device/samsung/grandppltedx`:
+
+```bash
+mkdir -p ~/cm11 && cd ~/cm11
+repo init -u https://github.com/LineageOS/android.git -b cm-11.0 --depth=1
+repo sync -c -j$(nproc) --no-tags --no-clone-bundle
+git clone -b cm-11.0 https://github.com/baopemp/android_device_samsung_grandppltedx.git device/samsung/grandppltedx
+```
+
+3. Apply the required KitKat source patches and compile the NDK/GCC compatibility shims and HALs:
+
+```bash
+python3 device/samsung/grandppltedx/patches/apply_cm11_patches.py .
+bash device/samsung/grandppltedx/tools/build_shims.sh device/samsung/grandppltedx/shim/prebuilt
+```
+
+4. Build the flashable OTA zip:
+
+```bash
+export USE_CCACHE=1
+source build/envsetup.sh
+lunch cm_grandppltedx-userdebug
+make -j$(nproc) otapackage
+```
+
+The output flashable zip is written to `out/target/product/grandppltedx/cm_grandppltedx-ota-*.zip`.
+
+### Building `boot_trampoline.img`, `recovery_dual.img`, and `pgpt_651gb.tar`
+
+```bash
+python3 tools/boot_trampoline/build_dual_images.py \
+  --cm11-boot path/to/boot.img \
+  --twrp-recovery path/to/twrp.img \
+  --ndk-bin /path/to/android-ndk/toolchains/llvm/prebuilt/linux-x86_64/bin \
+  --out-dir out_dual
+
+python3 tools/boot_trampoline/rebuild_pgpt_651gb.py \
+  --pit path/to/GRANDPPLTE.pit \
+  --out-dir out_gpt
+```
+
+## Repository Layout
+
+* `BoardConfig.mk`, `device.mk`, `cm.mk`, `lineage.mk`, `Android.mk`, `AndroidProducts.mk`, `vendorsetup.sh`, `recovery.fstab`: Product, board, partition, and recovery configuration.
+* `rootdir/`: Verified `fstab.mt6735` (including `/efs` and `/nvdata` mounts), `init.mt6735.rc`, and `ueventd.mt6735.rc`.
+* `configs/` and `keylayout/`: Graphics (`egl.cfg`), audio/media (`audio_policy.conf`, `media_codecs.xml`), Wi-Fi (`configs/wifi/`), AGPS (`agps_profiles_conf2.xml`), permission XMLs, and key layouts.
+* `proprietary/` and `proprietary-files.txt`: KitKat-patched Mali-T720, WCN firmware, NVRAM, Bluetooth, GPS, and sensor blobs with `proprietary-blobs.mk`.
+* `shim/`: Pure-C KitKat Bionic shim (`libshim_kitkat.so`), Bluetooth vendor callback adapter (`libbt-vendor.so`), `60 fps` HWC (`hwcomposer.mt6735.so`), backlight HAL (`lights.mt6735.so`), TinyALSA audio HAL (`audio_mt6735.c`), power/stub HALs, and `prebuilt-shims.mk`.
+* `wifi/lib_driver_cmd_mt66xx/`: `nl80211` driver command library for `wpa_supplicant` and `hostapd`.
+* `patches/`: Tree patcher (`apply_cm11_patches.py`) for HWUI, Wi-Fi `WIFI_DRIVER_STATE_CTRL_PARAM`, GPS init property permissions, and `external/ffmpeg`.
+* `tools/`: Self-contained shim builder (`build_shims.sh`), ELF patchers (`patch_mali_all.py`, `alias_ndk_libcpp.py`), and `boot_trampoline/` (`trampoline_init.c`, `dual_init.c`, `build_dual_images.py`, `rebuild_pgpt_651gb.py`).
+* `.github/workflows/`: Unified `build-cm11.yml` OTA pipeline and fast `build-shim.yml` shim verification workflow.
