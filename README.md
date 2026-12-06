@@ -9,13 +9,14 @@ This repository requires no phone dump to build: all verified proprietary blobs,
 | Subsystem | Status | Notes |
 | :--- | :--- | :--- |
 | Boot, UI, Storage, USB | Working | Cold boot to `sys.boot_completed=1`, internal FUSE + microSD (`sdcard1`), `mtp,adb`, `512 MB` ZRAM, root ADB |
-| Graphics & Display | Working | Mali-T720 MP2 (`EGL 1.4`, `OpenGL ES 3.1`), `60 fps` HWC (`hwcomposer.mt6735.so`), brightness (`lights.mt6735.so`) |
-| Audio Playback | Working | TinyALSA HAL (`audio.primary.mt6735.so`), `CLASSAB` `12Db` speaker (`+11.31 dB` over unity), `0Db` headset |
+| Graphics & Display | Working | Mali-T720 MP2 (`EGL 1.4`, `OpenGL ES 3.1`), stock MediaTek HWC 1.4 via KitKat 1.3 wrapper (`hwcomposer.mt6735.so`), zero-copy `HWC` overlays at `59.89 fps` VSYNC |
+| Audio & Microphone | Working | Stock proprietary `audio.primary.mt6737t.so` via KitKat 2.0-to-3.0 wrapper (`audio.primary.mt6735.so`), zero-underrun playback and live mic capture |
 | Wi-Fi & Wi-Fi Direct | Working | `/efs` factory MAC (no `NVRAM WARNING`), 2.4 GHz and 5 GHz `nl80211` station, `p2p0`, `hostapd` |
 | Bluetooth | Working | `com.android.bluetooth`, `/dev/stpbt`, `libbt-vendor.so` KitKat callback bridge, active discovery |
 | GPS & Sensors | Working | `mnld`, `mtk_agpsd`, `gps.default.so` NMEA via `LocationManager`, `BMA254` accelerometer, `STK3013` proximity |
-| Video Decode | Partial | Software `OMX.ffmpeg` H.264/HEVC works; hardware MTK OMX decode/encode is pending |
-| Telephony / RIL | WIP | Kernel `ccci`/`md1_cldma` active; MTK RIL daemon and modem bring-up pending |
+| Hardware Video | Working | Stock MTK OMX (`OMX.MTK.VIDEO.DECODER.AVC`, `OMX.MTK.VIDEO.ENCODER.AVC`, `libstagefrighthw.so`) with FFmpeg software fallback |
+| Telephony / Dual-SIM | Working | Stabilized `md1img` (`/protect_f`, `/protect_s`, `/nvdata`), `libsec-ril.so` + `libsec-ril-dsds.so`, `SamsungQualcommRIL` DSDS (VoLTE requires Android 5.0+ IMS framework) |
+| Hardware Buttons | Working | Device overlay tailored to `SM-G532G` (Power, Home, Back, Recents, Volume; hides unsupported Backlight, Menu, and Search) |
 | Camera & Flashlight | WIP | Kernel camera/torch nodes present; MT6737T camera HAL and Torch app wiring pending |
 
 ## Downloads (Releases)
@@ -24,9 +25,10 @@ Prebuilt, on-device verified binaries are published on the [GitHub Releases](htt
 
 | File | Purpose | Target Slot / Tool |
 | :--- | :--- | :--- |
-| `lineage-11.0-20261206-UNOFFICIAL-grandppltedx.zip` | Complete `release-keys` signed LineageOS 11.0 ROM (`CLASSAB 12Db` audio, `/efs` MAC fix) | TWRP Install |
-| `recovery_dual.img` | Dual-slot LineageOS 11.0 + patched TWRP (skips read-only prompt, persists settings, `PWR_WP`-free) | `recovery` (`mmcblk0p13`) |
-| `boot_trampoline.img` | 1-second normal-boot trampoline to enter `boot_mode == 2` without `PWR_WP` | `boot` (`mmcblk0p14`) |
+| `lineage-11.0-20261206-UNOFFICIAL-grandppltedx.zip` | Complete `release-keys` signed LineageOS 11.0 ROM (stock HWC, Audio, MTK OMX, Dual-SIM RIL, Buttons overlay) | TWRP Install |
+| `twrp-3.6.1_9-grandpplte-patched.img` | Patched standalone TWRP for stock `4.0 GiB` `/data` users (auto-skips Unmodified System Partition prompt) | Odin / TWRP Recovery |
+| `recovery_dual.img` | Dual-slot LineageOS 11.0 + patched TWRP (skips read-only prompt, persists settings, `PWR_WP`-free, `SEANDROIDENFORCE`) | `recovery` (`mmcblk0p13`) |
+| `boot_trampoline.img` | Fast normal-boot trampoline to enter `boot_mode == 2` without `PWR_WP` (`SEANDROIDENFORCE`) | `boot` (`mmcblk0p14`) |
 | `pgpt_651gb.tar` | Optional repartition table (`576 MiB` `/system`, `16 MiB` `/cache`, `6.51 GiB` `/data`) | Odin `AP` slot |
 | `pgpt_stock_restore.tar` | Restores stock Samsung GPT (`3.0 GiB` `/system`, `4.0 GiB` `/data`) | Odin `AP` slot |
 | `SHA256SUMS.txt` | SHA-256 verification checksums for all release files | Host verification |
