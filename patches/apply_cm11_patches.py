@@ -295,6 +295,24 @@ def main():
             replace_exact(sq_ril, old_ctor, new_ctor, "samsung_qualcomm_ril_dsds_ctor")
             print(f"Added 4-arg DSDS constructor and MSIM subscription stubs to {sq_ril}")
 
+        with open(sq_ril, "r", encoding="utf-8") as f:
+            sq_txt = f.read()
+        if "// Samsung RIL callDetails.extras" not in sq_txt:
+            old_dial = """        if(!dialCode){
+            super.dial(address, clirMode, uusInfo, result);
+            return;
+        }"""
+            new_dial = """        // Stock grandppltedx libril.so dispatchDial always expects Samsung callDetails"""
+            replace_exact(sq_ril, old_dial, new_dial, "samsung_qualcomm_ril_dial_calldetails")
+
+            old_cl = """            if(driverCallU || (driverCall && !isGSM) || mRilVersion < 7 ? false : true)
+                 p.readInt();"""
+            new_cl = """            p.readInt(); // Samsung RIL callDetails.call_type
+            p.readInt(); // Samsung RIL callDetails.call_domain
+            p.readString(); // Samsung RIL callDetails.extras"""
+            replace_exact(sq_ril, old_cl, new_cl, "samsung_qualcomm_ril_calllist_calldetails")
+            print(f"Patched dial() and responseCallList() for Samsung callDetails in {sq_ril}")
+
     # Replace libtinyalsa shared build with patched stock MTK libtinyalsa.so while keeping headers
     tiny_mk = os.path.join(cm11_root, "external", "tinyalsa", "Android.mk")
     if os.path.isfile(tiny_mk):
