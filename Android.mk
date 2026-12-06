@@ -1,4 +1,4 @@
-LOCAL_PATH := $(call my-dir)
+GRANDPPLTEDX_DIR := $(call my-dir)
 
-include $(LOCAL_PATH)/wifi/lib_driver_cmd_mt66xx/Android.mk
-include $(LOCAL_PATH)/SpiritF/Android.mk
+include $(GRANDPPLTEDX_DIR)/wifi/lib_driver_cmd_mt66xx/Android.mk
+include $(GRANDPPLTEDX_DIR)/SpiritF/Android.mk
