@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/gui_pg2_layout"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical|center_horizontal"
+    android:layout_gravity="center_vertical|center_horizontal" >
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dip"
+        android:orientation="horizontal"
+        android:layout_weight="1" >
+
+        <TextView
+            android:text="Band:"
+            android:textColor="#ff33b5e5"
+            android:singleLine="true"
+            android:layout_weight="1"
+            android:layout_width="0dip"
+            android:layout_height="match_parent"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:gravity="center" />
+
+        <RadioGroup
+            android:id="@+id/rg_band"
+            android:orientation="horizontal"
+            android:layout_weight="2"
+            android:layout_width="0dip"
+            android:layout_height="match_parent" >
+
+            <RadioButton
+                android:id="@+id/rb_band_eu"
+                android:contentDescription="Band EU+"
+                android:layout_weight="1"
+                android:layout_width="0dip"
+                android:layout_height="match_parent"
+                android:text="EU+"
+                android:onClick="gap_gui_clicked"
+                android:checked="true" />
+
+            <RadioButton
+                android:id="@+id/rb_band_us"
+                android:contentDescription="Band USA"
+                android:layout_weight="1"
+                android:layout_width="0dip"
+                android:layout_height="match_parent"
+                android:text="USA"
+                android:onClick="gap_gui_clicked"
+                android:checked="false" />
+
+            <RadioButton
+                android:id="@+id/rb_band_uu"
+                android:contentDescription="Band Wide"
+                android:layout_weight="1"
+                android:layout_width="0dip"
+                android:layout_height="match_parent"
+                android:text="UU"
+                android:onClick="gap_gui_clicked"
+                android:checked="false" />
+        </RadioGroup>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dip"
+        android:orientation="horizontal"
+        android:layout_weight="1" >
+
+        <TextView
+            android:text="Mode:"
+            android:textColor="#ff33b5e5"
+            android:singleLine="true"
+            android:layout_weight="1"
+            android:layout_width="0dip"
+            android:layout_height="match_parent"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:gravity="center" />
+
+        <CheckBox
+            android:id="@+id/cb_tuner_stereo"
+            android:contentDescription="Stereo"
+            android:text="Stereo"
+            android:layout_weight="1"
+            android:layout_width="0dip"
+            android:layout_height="match_parent"
+            android:checked="true"
+            android:onClick="gap_gui_clicked" />
+
+        <CheckBox
+            android:id="@+id/cb_speaker"
+            android:contentDescription="Speaker"
+            android:text="Speaker"
+            android:layout_weight="1"
+            android:layout_width="0dip"
+            android:layout_height="match_parent"
+            android:checked="false"
+            android:onClick="gap_gui_clicked" />
+    </LinearLayout>
+
+</LinearLayout>

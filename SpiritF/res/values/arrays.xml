@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string-array name="tuner_band_entries">
+        <item>EU / International (87.5 - 108.0 MHz, 100 kHz)</item>
+        <item>US (87.5 - 108.0 MHz, 200 kHz)</item>
+        <item>Wide (76.0 - 108.0 MHz, 100 kHz)</item>
+    </string-array>
+    <string-array name="tuner_band_values">
+        <item>EU</item>
+        <item>US</item>
+        <item>UU</item>
+    </string-array>
+
+    <string-array name="audio_output">
+        <item>Headset</item>
+        <item>Speaker</item>
+    </string-array>
+
+    <string-array name="tuner_stereo">
+        <item>Stereo</item>
+        <item>Mono</item>
+    </string-array>
+
+    <string-array name="rds_state_entries">
+        <item>Enabled</item>
+        <item>Disabled</item>
+    </string-array>
+    <string-array name="rds_state_values">
+        <item>Start</item>
+        <item>Stop</item>
+    </string-array>
+
+</resources>

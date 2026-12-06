@@ -202,4 +202,5 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PROP_DIR)/etc/firmware/mt6627/mt6627_fm_v4_patch.bin:system/etc/firmware/mt6627/mt6627_fm_v4_patch.bin \
     $(LOCAL_PROP_DIR)/etc/firmware/mt6627/mt6627_fm_v5_coeff.bin:system/etc/firmware/mt6627/mt6627_fm_v5_coeff.bin \
     $(LOCAL_PROP_DIR)/etc/firmware/mt6627/mt6627_fm_v5_patch.bin:system/etc/firmware/mt6627/mt6627_fm_v5_patch.bin \
-    $(LOCAL_PROP_DIR)/app/SpiritF.apk:system/app/SpiritF.apk
+    $(LOCAL_PROP_DIR)/etc/fmr/mt6627_fm_cust.cfg:system/etc/fmr/mt6627_fm_cust.cfg \
+    $(LOCAL_PROP_DIR)/etc/fmr/mt6627_fm_channel_param.dat:system/etc/fmr/mt6627_fm_channel_param.dat

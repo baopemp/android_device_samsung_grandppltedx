@@ -41,7 +41,8 @@ PRODUCT_PACKAGES += \
     libstagefright_soft_ffmpegvdec \
     wpa_supplicant \
     wpa_cli \
-    hostapd
+    hostapd \
+    SpiritF
 
 $(call inherit-product, $(LOCAL_PATH)/proprietary/proprietary-blobs.mk)
 $(call inherit-product, $(LOCAL_PATH)/shim/prebuilt-shims.mk)
