@@ -230,7 +230,8 @@ def main():
             os.rename(mk, mk + ".disabled")
             print(f"Disabled source module {mk}")
 
-    # Add 4-arg DSDS constructor to SamsungQualcommRIL so MSimPhoneFactory can instantiate it
+    # Add 4-arg DSDS constructor and MSIM subscription stubs to SamsungQualcommRIL
+    # so MSimPhoneFactory and SubscriptionManager activate both Samsung RIL v3.0 slots
     sq_ril = os.path.join(
         cm11_root,
         "frameworks", "opt", "telephony", "src", "java",
@@ -239,7 +240,7 @@ def main():
     if os.path.isfile(sq_ril):
         with open(sq_ril, "r", encoding="utf-8") as f:
             sq_txt = f.read()
-        if "Integer instanceId" not in sq_txt:
+        if "setUiccSubscription" not in sq_txt:
             old_ctor = """    public SamsungQualcommRIL(Context context, int networkMode,
             int cdmaSubscription) {
         super(context, networkMode, cdmaSubscription);
@@ -253,9 +254,42 @@ def main():
         super(context, networkMode, cdmaSubscription, instanceId);
         mAudioManager = (AudioManager)mContext.getSystemService(Context.AUDIO_SERVICE);
         mQANElements = SystemProperties.getInt("ro.ril.telephony.mqanelements", 4);
+    }
+
+    @Override
+    public void setUiccSubscription(int slotId, int appIndex, int subId,
+            int subStatus, Message result) {
+        if (result != null) {
+            AsyncResult.forMessage(result, null, null);
+            result.sendToTarget();
+        }
+    }
+
+    @Override
+    public void setDataSubscription(Message result) {
+        if (result != null) {
+            AsyncResult.forMessage(result, null, null);
+            result.sendToTarget();
+        }
+    }
+
+    @Override
+    public void setPrioritySub(int subIndex, Message response) {
+        if (response != null) {
+            AsyncResult.forMessage(response, null, null);
+            response.sendToTarget();
+        }
+    }
+
+    @Override
+    public void setDefaultVoiceSub(int subIndex, Message response) {
+        if (response != null) {
+            AsyncResult.forMessage(response, null, null);
+            response.sendToTarget();
+        }
     }"""
             replace_exact(sq_ril, old_ctor, new_ctor, "samsung_qualcomm_ril_dsds_ctor")
-            print(f"Added 4-arg DSDS constructor to {sq_ril}")
+            print(f"Added 4-arg DSDS constructor and MSIM subscription stubs to {sq_ril}")
 
     # Replace libtinyalsa shared build with patched stock MTK libtinyalsa.so while keeping headers
     tiny_mk = os.path.join(cm11_root, "external", "tinyalsa", "Android.mk")
