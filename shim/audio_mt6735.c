@@ -207,8 +207,8 @@ static void apply_output_route(struct mtk_audio_device *adev, int enable) {
         set_mixer_val(m, "Voice_Amp_Switch", 1);
     }
     if (use_spk) {
-        set_mixer_val(m, "Audio_Speaker_class_Switch", 0);
-        set_mixer_val(m, "Audio_Speaker_PGA_gain", 1);
+        set_mixer_val(m, "Audio_Speaker_class_Switch", 1);
+        set_mixer_val(m, "Audio_Speaker_PGA_gain", 10);
         set_mixer_val(m, "Speaker_Amp_Switch", 1);
     }
 }
@@ -587,7 +587,10 @@ static int adev_open(const void *module, const char *name, void **device) {
         set_mixer_val(adev->mixer, "Voice_Amp_Switch", 0);
         set_mixer_val(adev->mixer, "Audio_Amp_L_Switch", 0);
         set_mixer_val(adev->mixer, "Audio_Amp_R_Switch", 0);
-        set_mixer_val(adev->mixer, "Audio_Speaker_class_Switch", 0);
+        set_mixer_val(adev->mixer, "Headset_PGAL_GAIN", 8);
+        set_mixer_val(adev->mixer, "Headset_PGAR_GAIN", 8);
+        set_mixer_val(adev->mixer, "Audio_Speaker_class_Switch", 1);
+        set_mixer_val(adev->mixer, "Audio_Speaker_PGA_gain", 10);
     }
     adev->out_device = AUDIO_DEVICE_OUT_SPEAKER;
     adev->in_device = AUDIO_DEVICE_IN_BUILTIN_MIC;

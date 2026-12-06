@@ -97,7 +97,6 @@ jobs:
           path: |
             cm11/out/target/product/grandppltedx/*.zip
             cm11/out/target/product/grandppltedx/boot.img
-            cm11/out/target/product/grandppltedx/system.img
             cm11/out/target/product/grandppltedx/system/lib/libhwui.so
             cm11/out/target/product/grandppltedx/system/lib/libandroid_runtime.so
             cm11/out/target/product/grandppltedx/system/lib/libstagefright_soft_ffmpegvdec.so

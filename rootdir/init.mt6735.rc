@@ -1,5 +1,6 @@
 on early-init
     loglevel 7
+    mkdir /efs 0771 radio system
     mkdir /nvdata 0771 root system
 
 on init

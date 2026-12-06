@@ -213,6 +213,16 @@ def main():
     if shutil.which("git"):
         subprocess.run(["git", "-C", wifi_dir, "diff"], check=False)
 
+    prop_svc = os.path.join(cm11_root, "system", "core", "init", "property_service.c")
+    with open(prop_svc, "r", encoding="utf-8") as f:
+        ps_txt = f.read()
+    if '{ "gps.",' not in ps_txt or "#ifdef MTK_HARDWARE" in ps_txt:
+        anchor = '    { "service.bootanim.exit", AID_GRAPHICS, 0 },'
+        gps_line = '    { "gps.",             AID_GPS,      AID_SYSTEM },'
+        if gps_line not in ps_txt:
+            replace_exact(prop_svc, anchor, anchor + "\n" + gps_line, "init_gps_property_perms")
+    print(f"Applied init property_service.c GPS perms cleanly in {prop_svc}")
+
 
 if __name__ == "__main__":
     main()
