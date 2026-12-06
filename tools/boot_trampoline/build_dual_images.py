@@ -9,7 +9,11 @@ import subprocess
 
 
 def find_tool(ndk_bin, base_name):
-    candidates = [base_name, base_name + ".cmd", base_name + ".exe"]
+    candidates = (
+        [base_name + ".exe", base_name + ".cmd", base_name]
+        if os.name == "nt"
+        else [base_name, base_name + ".cmd", base_name + ".exe"]
+    )
     for c in candidates:
         p = os.path.join(ndk_bin, c)
         if os.path.isfile(p):
@@ -21,7 +25,7 @@ def find_tool(ndk_bin, base_name):
 
 
 def compile_bin(clang, strip_bin, src, out, extra_flags):
-    cmd = [clang, "-static", "-Os", "-Wall", "-Wextra", src, "-o", out] + extra_flags
+    cmd = [clang, "-static", "-O3", "-Wall", "-Wextra", src, "-o", out] + extra_flags
     subprocess.check_call(cmd)
     subprocess.check_call([strip_bin, out])
     print(f"Built {out}: {os.path.getsize(out)} bytes")
@@ -134,7 +138,7 @@ def pack_bootimg(template_hdr, kernel, ramdisk, name_16, cmdline_b, out_path):
         rem = len(b) % psize
         return b if rem == 0 else b + b"\x00" * (psize - rem)
 
-    img = bytes(hdr) + pad(kernel) + pad(ramdisk)
+    img = bytes(hdr) + pad(kernel) + pad(ramdisk) + b"SEANDROIDENFORCE"
     if len(img) > 16 * 1024 * 1024:
         raise RuntimeError(f"{out_path} exceeds 16 MiB: {len(img)} bytes")
     with open(out_path, "wb") as f:

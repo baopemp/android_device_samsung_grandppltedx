@@ -570,3 +570,229 @@ void BIO_set_retry_read(void *b) {
     }
     if (fn) fn(b, 0x09);
 }
+
+void __FD_SET_chk(int fd, void *set, size_t set_size) {
+    (void)set_size;
+    if (fd >= 0 && fd < 1024 && set) {
+        unsigned long *bits = (unsigned long *)set;
+        bits[fd / (8 * sizeof(unsigned long))] |= (1UL << (fd % (8 * sizeof(unsigned long))));
+    }
+}
+
+void __FD_CLR_chk(int fd, void *set, size_t set_size) {
+    (void)set_size;
+    if (fd >= 0 && fd < 1024 && set) {
+        unsigned long *bits = (unsigned long *)set;
+        bits[fd / (8 * sizeof(unsigned long))] &= ~(1UL << (fd % (8 * sizeof(unsigned long))));
+    }
+}
+
+int __FD_ISSET_chk(int fd, const void *set, size_t set_size) {
+    (void)set_size;
+    if (fd >= 0 && fd < 1024 && set) {
+        const unsigned long *bits = (const unsigned long *)set;
+        return (bits[fd / (8 * sizeof(unsigned long))] & (1UL << (fd % (8 * sizeof(unsigned long))))) != 0;
+    }
+    return 0;
+}
+
+typedef int (*parcel_ws16_fn)(void *, const uint16_t *, size_t);
+int _ZN7android6Parcel13writeString16EPKDsj(void *self, const uint16_t *str, size_t len) {
+    static parcel_ws16_fn fn = 0;
+    if (!fn) {
+        void *h = dlopen("libbinder.so", 0);
+        if (h) fn = (parcel_ws16_fn)dlsym(h, "_ZN7android6Parcel13writeString16EPKtj");
+    }
+    return fn ? fn(self, str, len) : -1;
+}
+
+typedef void *(*str16_ctor_fn)(void *, const uint16_t *, size_t);
+void *_ZN7android8String16C1EPKDsj(void *self, const uint16_t *str, size_t len) {
+    static str16_ctor_fn fn = 0;
+    if (!fn) {
+        void *h = dlopen("libutils.so", 0);
+        if (h) fn = (str16_ctor_fn)dlsym(h, "_ZN7android8String16C1EPKtj");
+    }
+    return fn ? fn(self, str, len) : self;
+}
+
+void *_ZN7android8String16C2EPKDsj(void *self, const uint16_t *str, size_t len) {
+    return _ZN7android8String16C1EPKDsj(self, str, len);
+}
+
+static uint32_t g_iproducer_desc_stub[4] = {0, 0, 0, 0};
+const void *_ZNK7android17IProducerListener22getInterfaceDescriptorEv(const void *self) {
+    (void)self;
+    return (const void *)&g_iproducer_desc_stub;
+}
+
+uint32_t _ZN7android17IProducerListener10descriptorE[4] = {0, 0, 0, 0};
+void *_ZN7android17IProducerListenerC2Ev(void *self) { return self; }
+void *_ZN7android17IProducerListenerD2Ev(void *self) { return self; }
+void _ZN7android11BufferQueue17createBufferQueueEPNS_2spINS_22IGraphicBufferProducerEEEPNS1_INS_22IGraphicBufferConsumerEEERKNS1_INS_19IGraphicBufferAllocEEE(
+    void *a, void *b, void *c) {
+    (void)a; (void)b; (void)c;
+}
+
+int rand_r(unsigned int *seedp) {
+    if (!seedp) return 0;
+    *seedp = (*seedp * 1103515245U + 12345U) & 0x7fffffffU;
+    return (int)*seedp;
+}
+
+static void *get_icu_sym(const char *name) {
+    static void *h = 0;
+    if (!h) h = dlopen("libicuuc.so", 0);
+    return h ? dlsym(h, name) : 0;
+}
+
+void *ucnv_open_55(const char *name, int *err) {
+    typedef void *(*fn_t)(const char *, int *);
+    static fn_t fn = 0;
+    if (!fn) fn = (fn_t)get_icu_sym("ucnv_open_51");
+    return fn ? fn(name, err) : 0;
+}
+
+void ucnv_close_55(void *cnv) {
+    typedef void (*fn_t)(void *);
+    static fn_t fn = 0;
+    if (!fn) fn = (fn_t)get_icu_sym("ucnv_close_51");
+    if (fn) fn(cnv);
+}
+
+void ucnv_convertEx_55(void *a, void *b, char **c, const char *d, const char **e, const char *f,
+                       uint16_t *g, uint16_t **h, uint16_t **i, const uint16_t *j,
+                       int8_t k, int8_t l, int *m) {
+    typedef void (*fn_t)(void *, void *, char **, const char *, const char **, const char *,
+                         uint16_t *, uint16_t **, uint16_t **, const uint16_t *, int8_t, int8_t, int *);
+    static fn_t fn = 0;
+    if (!fn) fn = (fn_t)get_icu_sym("ucnv_convertEx_51");
+    if (fn) fn(a, b, c, d, e, f, g, h, i, j, k, l, m);
+}
+
+void ucnv_setFromUCallBack_55(void *a, void *b, const void *c, void **d, const void **e, int *f) {
+    typedef void (*fn_t)(void *, void *, const void *, void **, const void **, int *);
+    static fn_t fn = 0;
+    if (!fn) fn = (fn_t)get_icu_sym("ucnv_setFromUCallBack_51");
+    if (fn) fn(a, b, c, d, e, f);
+}
+
+void ucnv_setToUCallBack_55(void *a, void *b, const void *c, void **d, const void **e, int *f) {
+    typedef void (*fn_t)(void *, void *, const void *, void **, const void **, int *);
+    static fn_t fn = 0;
+    if (!fn) fn = (fn_t)get_icu_sym("ucnv_setToUCallBack_51");
+    if (fn) fn(a, b, c, d, e, f);
+}
+
+void UCNV_FROM_U_CALLBACK_STOP_55(const void *a, void *b, const uint16_t *c, int32_t d,
+                                  int32_t e, int f, int *g) {
+    typedef void (*fn_t)(const void *, void *, const uint16_t *, int32_t, int32_t, int, int *);
+    static fn_t fn = 0;
+    if (!fn) fn = (fn_t)get_icu_sym("UCNV_FROM_U_CALLBACK_STOP_51");
+    if (fn) fn(a, b, c, d, e, f, g);
+}
+
+void UCNV_TO_U_CALLBACK_STOP_55(const void *a, void *b, const char *c, int32_t d,
+                                int e, int *f) {
+    typedef void (*fn_t)(const void *, void *, const char *, int32_t, int, int *);
+    static fn_t fn = 0;
+    if (!fn) fn = (fn_t)get_icu_sym("UCNV_TO_U_CALLBACK_STOP_51");
+    if (fn) fn(a, b, c, d, e, f);
+}
+
+void _ZN7android9CallStack6updateEii(void *self, int ignoreDepth, int maxDepth) {
+    (void)self; (void)ignoreDepth; (void)maxDepth;
+}
+
+int _ZN7android18BnProducerListener10onTransactEjRKNS_6ParcelEPS1_j(
+    void *self, uint32_t code, const void *data, void *reply, uint32_t flags) {
+    (void)self; (void)code; (void)data; (void)reply; (void)flags;
+    return -38;
+}
+
+int _ZThn8_N7android18BnProducerListener10onTransactEjRKNS_6ParcelEPS1_j(
+    void *self, uint32_t code, const void *data, void *reply, uint32_t flags) {
+    return _ZN7android18BnProducerListener10onTransactEjRKNS_6ParcelEPS1_j(self, code, data, reply, flags);
+}
+
+struct shim_msghdr {
+    void *msg_name;
+    uint32_t msg_namelen;
+    void *msg_iov;
+    size_t msg_iovlen;
+    void *msg_control;
+    size_t msg_controllen;
+    int msg_flags;
+};
+
+struct shim_cmsghdr {
+    size_t cmsg_len;
+    int cmsg_level;
+    int cmsg_type;
+};
+
+struct shim_cmsghdr *__cmsg_nxthdr(struct shim_msghdr *mhdr, struct shim_cmsghdr *cmsg) {
+    if (!mhdr || !cmsg) return (struct shim_cmsghdr *)0;
+    if (cmsg->cmsg_len < sizeof(struct shim_cmsghdr)) return (struct shim_cmsghdr *)0;
+    size_t step = (cmsg->cmsg_len + sizeof(size_t) - 1) & ~(sizeof(size_t) - 1);
+    uint8_t *next = (uint8_t *)cmsg + step;
+    uint8_t *end = (uint8_t *)mhdr->msg_control + mhdr->msg_controllen;
+    if (next + sizeof(struct shim_cmsghdr) > end) return (struct shim_cmsghdr *)0;
+    return (struct shim_cmsghdr *)next;
+}
+
+int getpagesize(void) {
+    return 4096;
+}
+
+struct shim_timespec {
+    long tv_sec;
+    long tv_nsec;
+};
+extern int clock_gettime(int clk_id, struct shim_timespec *tp);
+extern int pthread_mutex_lock_timeout_np(void *mutex, unsigned msecs);
+int pthread_mutex_timedlock(void *mutex, const void *abs_timeout) {
+    unsigned msecs = 100;
+    if (abs_timeout) {
+        const struct shim_timespec *ts = (const struct shim_timespec *)abs_timeout;
+        struct shim_timespec now;
+        if (clock_gettime(0, &now) == 0) {
+            long long diff_ms = (long long)(ts->tv_sec - now.tv_sec) * 1000LL +
+                                (long long)(ts->tv_nsec - now.tv_nsec) / 1000000LL;
+            if (diff_ms <= 0) msecs = 1;
+            else if (diff_ms > 60000) msecs = 60000;
+            else msecs = (unsigned)diff_ms;
+        }
+    }
+    int r = pthread_mutex_lock_timeout_np(mutex, msecs);
+    return (r == 16) ? 110 : r;
+}
+
+void *_ZTVN7android18BnProducerListenerE[16] = {0};
+void *_ZTTN7android18BnProducerListenerE[8] = {0};
+
+int isCustXmlEnable(void) {
+    return 0;
+}
+
+const char *audioSystemGetParameters(const char *str) {
+    (void)str;
+    return "";
+}
+
+extern long recvfrom(int sockfd, void *buf, size_t len, int flags, void *src_addr, void *addrlen);
+long __recvfrom_chk(int sockfd, void *buf, size_t len, size_t buflen, int flags, void *src_addr, void *addrlen) {
+    (void)buflen;
+    return recvfrom(sockfd, buf, len, flags, src_addr, addrlen);
+}
+
+extern int poll(void *fds, unsigned long nfds, int timeout);
+int __poll_chk(void *fds, unsigned long nfds, int timeout, size_t fds_size) {
+    (void)fds_size;
+    return poll(fds, nfds, timeout);
+}
+
+extern unsigned int umask(unsigned int mask);
+unsigned int __umask_chk(unsigned int mask) {
+    return umask(mask);
+}

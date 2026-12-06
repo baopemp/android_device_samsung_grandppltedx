@@ -103,7 +103,7 @@ jobs:
                 SIGNED_TF=out/target/product/grandppltedx/signed-target_files.zip
                 OTA_OUT="out/target/product/grandppltedx/lineage-11.0-$(date +%Y%m%d)-UNOFFICIAL-grandppltedx.zip"
                 ./build/tools/releasetools/sign_target_files_apks -o -d /keys "$TF_ZIP" "$SIGNED_TF"
-                ./build/tools/releasetools/ota_from_target_files -k /keys/releasekey "$SIGNED_TF" "$OTA_OUT"
+                ./build/tools/releasetools/ota_from_target_files -p out/host/linux-x86 -k /keys/releasekey "$SIGNED_TF" "$OTA_OUT"
                 rm -f "$SIGNED_TF"
                 ls -lh "$OTA_OUT"
               else

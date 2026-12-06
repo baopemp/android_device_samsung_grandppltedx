@@ -1,34 +1,190 @@
 LOCAL_PROP_DIR := device/samsung/grandppltedx/proprietary
 
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PROP_DIR)/lib/egl/libGLES_mali.so:system/lib/egl/libGLES_mali.so \
-    $(LOCAL_PROP_DIR)/lib/hw/gralloc.mt6735.so:system/lib/hw/gralloc.mt6735.so \
-    $(LOCAL_PROP_DIR)/lib/libged.so:system/lib/libged.so \
-    $(LOCAL_PROP_DIR)/lib/libgpu_aux.so:system/lib/libgpu_aux.so \
-    $(LOCAL_PROP_DIR)/lib/libgralloc_extra.so:system/lib/libgralloc_extra.so \
-    $(LOCAL_PROP_DIR)/lib/libion_mtk.so:system/lib/libion_mtk.so \
+    $(LOCAL_PROP_DIR)/bin/6620_launcher:system/bin/6620_launcher \
+    $(LOCAL_PROP_DIR)/bin/ccci_fsd:system/bin/ccci_fsd \
+    $(LOCAL_PROP_DIR)/bin/ccci_mdinit:system/bin/ccci_mdinit \
+    $(LOCAL_PROP_DIR)/bin/mtk_agpsd:system/bin/mtk_agpsd \
+    $(LOCAL_PROP_DIR)/bin/nvram_daemon:system/bin/nvram_daemon \
+    $(LOCAL_PROP_DIR)/bin/rild:system/bin/rild \
+    $(LOCAL_PROP_DIR)/bin/wmt_loader:system/bin/wmt_loader \
+    $(LOCAL_PROP_DIR)/etc/audio_device.xml:system/etc/audio_device.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_em.xml:system/etc/audio_em.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/3GVTDMNR_AudioParam.xml:system/etc/audio_param/3GVTDMNR_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/3GVTDMNR_ParamUnitDesc.xml:system/etc/audio_param/3GVTDMNR_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/3GVTDV_AudioParam.xml:system/etc/audio_param/3GVTDV_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/3GVTDV_ParamUnitDesc.xml:system/etc/audio_param/3GVTDV_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/3GVTGeneral_AudioParam.xml:system/etc/audio_param/3GVTGeneral_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/3GVTGeneral_ParamUnitDesc.xml:system/etc/audio_param/3GVTGeneral_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/3GVTUI_AudioParam.xml:system/etc/audio_param/3GVTUI_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/3GVTUI_ParamUnitDesc.xml:system/etc/audio_param/3GVTUI_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/3GVTVolUI_AudioParam.xml:system/etc/audio_param/3GVTVolUI_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/3GVTVolUI_ParamUnitDesc.xml:system/etc/audio_param/3GVTVolUI_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/3GVTVol_AudioParam.xml:system/etc/audio_param/3GVTVol_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/3GVTVol_ParamUnitDesc.xml:system/etc/audio_param/3GVTVol_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/3GVT_AudioParam.xml:system/etc/audio_param/3GVT_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/3GVT_ParamTreeView.xml:system/etc/audio_param/3GVT_ParamTreeView.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/3GVT_ParamUnitDesc.xml:system/etc/audio_param/3GVT_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/AudioParamOptions.xml:system/etc/audio_param/AudioParamOptions.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/BtInfo_AudioParam.xml:system/etc/audio_param/BtInfo_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/BtInfo_ParamUnitDesc.xml:system/etc/audio_param/BtInfo_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/FMVolUI_AudioParam.xml:system/etc/audio_param/FMVolUI_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/FMVolUI_ParamUnitDesc.xml:system/etc/audio_param/FMVolUI_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/FMVol_AudioParam.xml:system/etc/audio_param/FMVol_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/FMVol_ParamUnitDesc.xml:system/etc/audio_param/FMVol_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/FM_AudioParam.xml:system/etc/audio_param/FM_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/FM_ParamUnitDesc.xml:system/etc/audio_param/FM_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/PlaybackACF_AudioParam.xml:system/etc/audio_param/PlaybackACF_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/PlaybackACF_ParamUnitDesc.xml:system/etc/audio_param/PlaybackACF_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/PlaybackDRC_AudioParam.xml:system/etc/audio_param/PlaybackDRC_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/PlaybackDRC_ParamUnitDesc.xml:system/etc/audio_param/PlaybackDRC_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/PlaybackHCF_AudioParam.xml:system/etc/audio_param/PlaybackHCF_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/PlaybackHCF_ParamUnitDesc.xml:system/etc/audio_param/PlaybackHCF_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/PlaybackVolAna_AudioParam.xml:system/etc/audio_param/PlaybackVolAna_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/PlaybackVolAna_ParamUnitDesc.xml:system/etc/audio_param/PlaybackVolAna_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/PlaybackVolDigi_AudioParam.xml:system/etc/audio_param/PlaybackVolDigi_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/PlaybackVolDigi_ParamUnitDesc.xml:system/etc/audio_param/PlaybackVolDigi_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/PlaybackVolUI_AudioParam.xml:system/etc/audio_param/PlaybackVolUI_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/PlaybackVolUI_ParamUnitDesc.xml:system/etc/audio_param/PlaybackVolUI_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/Playback_AudioParam.xml:system/etc/audio_param/Playback_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/Playback_ParamTreeView.xml:system/etc/audio_param/Playback_ParamTreeView.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/Playback_ParamUnitDesc.xml:system/etc/audio_param/Playback_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/RecordDMNR_AudioParam.xml:system/etc/audio_param/RecordDMNR_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/RecordDMNR_ParamUnitDesc.xml:system/etc/audio_param/RecordDMNR_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/RecordFIR_AudioParam.xml:system/etc/audio_param/RecordFIR_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/RecordFIR_ParamUnitDesc.xml:system/etc/audio_param/RecordFIR_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/RecordUI_AudioParam.xml:system/etc/audio_param/RecordUI_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/RecordUI_ParamUnitDesc.xml:system/etc/audio_param/RecordUI_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/RecordVolUI_AudioParam.xml:system/etc/audio_param/RecordVolUI_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/RecordVolUI_ParamUnitDesc.xml:system/etc/audio_param/RecordVolUI_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/RecordVol_AudioParam.xml:system/etc/audio_param/RecordVol_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/RecordVol_ParamUnitDesc.xml:system/etc/audio_param/RecordVol_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/Record_AudioParam.xml:system/etc/audio_param/Record_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/Record_ParamTreeView.xml:system/etc/audio_param/Record_ParamTreeView.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/Record_ParamUnitDesc.xml:system/etc/audio_param/Record_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechDMNR_AudioParam.xml:system/etc/audio_param/SpeechDMNR_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechDMNR_ParamUnitDesc.xml:system/etc/audio_param/SpeechDMNR_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechDVIndex_AudioParam.xml:system/etc/audio_param/SpeechDVIndex_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechDVIndex_ParamUnitDesc.xml:system/etc/audio_param/SpeechDVIndex_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechDV_AudioParam.xml:system/etc/audio_param/SpeechDV_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechDV_ParamUnitDesc.xml:system/etc/audio_param/SpeechDV_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechGeneral_AudioParam.xml:system/etc/audio_param/SpeechGeneral_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechGeneral_ParamUnitDesc.xml:system/etc/audio_param/SpeechGeneral_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechMagiClarity_AudioParam.xml:system/etc/audio_param/SpeechMagiClarity_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechMagiClarity_ParamUnitDesc.xml:system/etc/audio_param/SpeechMagiClarity_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechNetwork_AudioParam.xml:system/etc/audio_param/SpeechNetwork_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechNetwork_ParamUnitDesc.xml:system/etc/audio_param/SpeechNetwork_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechUI_AudioParam.xml:system/etc/audio_param/SpeechUI_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechUI_ParamUnitDesc.xml:system/etc/audio_param/SpeechUI_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechVolUI_AudioParam.xml:system/etc/audio_param/SpeechVolUI_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechVolUI_ParamUnitDesc.xml:system/etc/audio_param/SpeechVolUI_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechVol_AudioParam.xml:system/etc/audio_param/SpeechVol_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/SpeechVol_ParamUnitDesc.xml:system/etc/audio_param/SpeechVol_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/Speech_AudioParam.xml:system/etc/audio_param/Speech_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/Speech_ParamTreeView.xml:system/etc/audio_param/Speech_ParamTreeView.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/Speech_ParamUnitDesc.xml:system/etc/audio_param/Speech_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoIPDMNR_AudioParam.xml:system/etc/audio_param/VoIPDMNR_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoIPDMNR_ParamUnitDesc.xml:system/etc/audio_param/VoIPDMNR_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoIPDV_AudioParam.xml:system/etc/audio_param/VoIPDV_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoIPDV_ParamUnitDesc.xml:system/etc/audio_param/VoIPDV_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoIPGeneral_AudioParam.xml:system/etc/audio_param/VoIPGeneral_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoIPGeneral_ParamUnitDesc.xml:system/etc/audio_param/VoIPGeneral_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoIPUI_AudioParam.xml:system/etc/audio_param/VoIPUI_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoIPUI_ParamUnitDesc.xml:system/etc/audio_param/VoIPUI_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoIPVolUI_AudioParam.xml:system/etc/audio_param/VoIPVolUI_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoIPVolUI_ParamUnitDesc.xml:system/etc/audio_param/VoIPVolUI_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoIPVol_AudioParam.xml:system/etc/audio_param/VoIPVol_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoIPVol_ParamUnitDesc.xml:system/etc/audio_param/VoIPVol_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoIP_AudioParam.xml:system/etc/audio_param/VoIP_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoIP_ParamTreeView.xml:system/etc/audio_param/VoIP_ParamTreeView.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoIP_ParamUnitDesc.xml:system/etc/audio_param/VoIP_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoiceRecord_AudioParam.xml:system/etc/audio_param/VoiceRecord_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VoiceRecord_ParamUnitDesc.xml:system/etc/audio_param/VoiceRecord_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VolumeGainMap_AudioParam.xml:system/etc/audio_param/VolumeGainMap_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/VolumeGainMap_ParamUnitDesc.xml:system/etc/audio_param/VolumeGainMap_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/Volume_AudioParam.xml:system/etc/audio_param/Volume_AudioParam.xml \
+    $(LOCAL_PROP_DIR)/etc/audio_param/Volume_ParamUnitDesc.xml:system/etc/audio_param/Volume_ParamUnitDesc.xml \
+    $(LOCAL_PROP_DIR)/etc/bluetooth/iop_bt.db:system/etc/bluetooth/iop_bt.db \
     $(LOCAL_PROP_DIR)/etc/firmware/ROMv2_lm_patch_1_0_hdr.bin:system/etc/firmware/ROMv2_lm_patch_1_0_hdr.bin \
     $(LOCAL_PROP_DIR)/etc/firmware/ROMv2_lm_patch_1_1_hdr.bin:system/etc/firmware/ROMv2_lm_patch_1_1_hdr.bin \
     $(LOCAL_PROP_DIR)/etc/firmware/WIFI:system/etc/firmware/WIFI \
     $(LOCAL_PROP_DIR)/etc/firmware/WIFI_RAM_CODE_6735:system/etc/firmware/WIFI_RAM_CODE_6735 \
     $(LOCAL_PROP_DIR)/etc/firmware/WMT_SOC.cfg:system/etc/firmware/WMT_SOC.cfg \
-    $(LOCAL_PROP_DIR)/etc/bluetooth/iop_bt.db:system/etc/bluetooth/iop_bt.db \
+    $(LOCAL_PROP_DIR)/etc/mtk_omx_core.cfg:system/etc/mtk_omx_core.cfg \
+    $(LOCAL_PROP_DIR)/lib/egl/libGLES_mali.so:system/lib/egl/libGLES_mali.so \
+    $(LOCAL_PROP_DIR)/lib/hw/audio.primary.mt6737t.so:system/lib/hw/audio.primary.mt6737t.so \
+    $(LOCAL_PROP_DIR)/lib/hw/gps.default.so:system/lib/hw/gps.default.so \
+    $(LOCAL_PROP_DIR)/lib/hw/gralloc.mt6735.so:system/lib/hw/gralloc.mt6735.so \
+    $(LOCAL_PROP_DIR)/lib/hw/sensors.mt6735.so:system/lib/hw/sensors.mt6735.so \
+    $(LOCAL_PROP_DIR)/lib/libJpgDecPipe.so:system/lib/libJpgDecPipe.so \
+    $(LOCAL_PROP_DIR)/lib/libMtkOmxCore.so:system/lib/libMtkOmxCore.so \
+    $(LOCAL_PROP_DIR)/lib/libMtkOmxVdecEx.so:system/lib/libMtkOmxVdecEx.so \
+    $(LOCAL_PROP_DIR)/lib/libMtkOmxVenc.so:system/lib/libMtkOmxVenc.so \
+    $(LOCAL_PROP_DIR)/lib/libSwJpgCodec.so:system/lib/libSwJpgCodec.so \
+    $(LOCAL_PROP_DIR)/lib/lib_SamsungRec_V06002.so:system/lib/lib_SamsungRec_V06002.so \
+    $(LOCAL_PROP_DIR)/lib/libaed.so:system/lib/libaed.so \
+    $(LOCAL_PROP_DIR)/lib/libaudio-ril.so:system/lib/libaudio-ril.so \
+    $(LOCAL_PROP_DIR)/lib/libaudio_param_parser.so:system/lib/libaudio_param_parser.so \
+    $(LOCAL_PROP_DIR)/lib/libaudiocompensationfilter.so:system/lib/libaudiocompensationfilter.so \
+    $(LOCAL_PROP_DIR)/lib/libaudiocomponentengine.so:system/lib/libaudiocomponentengine.so \
+    $(LOCAL_PROP_DIR)/lib/libaudiocomponentenginec.so:system/lib/libaudiocomponentenginec.so \
+    $(LOCAL_PROP_DIR)/lib/libaudiocustparam.so:system/lib/libaudiocustparam.so \
+    $(LOCAL_PROP_DIR)/lib/libaudiotoolkit.so:system/lib/libaudiotoolkit.so \
+    $(LOCAL_PROP_DIR)/lib/libbessound_hd_mtk.so:system/lib/libbessound_hd_mtk.so \
+    $(LOCAL_PROP_DIR)/lib/libblisrc.so:system/lib/libblisrc.so \
+    $(LOCAL_PROP_DIR)/lib/libblisrc32.so:system/lib/libblisrc32.so \
     $(LOCAL_PROP_DIR)/lib/libbluetooth_mtk.so:system/lib/libbluetooth_mtk.so \
+    $(LOCAL_PROP_DIR)/lib/libbluetooth_mtk_pure.so:system/lib/libbluetooth_mtk_pure.so \
     $(LOCAL_PROP_DIR)/lib/libbt-iopdb.so:system/lib/libbt-iopdb.so \
     $(LOCAL_PROP_DIR)/lib/libbt-iopdb_mod.so:system/lib/libbt-iopdb_mod.so \
     $(LOCAL_PROP_DIR)/lib/libbt-vendor_mtk.so:system/lib/libbt-vendor_mtk.so \
-    $(LOCAL_PROP_DIR)/bin/6620_launcher:system/bin/6620_launcher \
-    $(LOCAL_PROP_DIR)/bin/nvram_daemon:system/bin/nvram_daemon \
-    $(LOCAL_PROP_DIR)/bin/wmt_loader:system/bin/wmt_loader \
-    $(LOCAL_PROP_DIR)/bin/mtk_agpsd:system/bin/mtk_agpsd \
-    $(LOCAL_PROP_DIR)/xbin/mnld:system/xbin/mnld \
+    $(LOCAL_PROP_DIR)/lib/libbwc.so:system/lib/libbwc.so \
+    $(LOCAL_PROP_DIR)/lib/libccci_util.so:system/lib/libccci_util.so \
+    $(LOCAL_PROP_DIR)/lib/libcrypto-rename.so:system/lib/libcrypto-rename.so \
     $(LOCAL_PROP_DIR)/lib/libcustom_nvram.so:system/lib/libcustom_nvram.so \
+    $(LOCAL_PROP_DIR)/lib/libcvsd_mtk.so:system/lib/libcvsd_mtk.so \
+    $(LOCAL_PROP_DIR)/lib/libdpframework.so:system/lib/libdpframework.so \
     $(LOCAL_PROP_DIR)/lib/libfile_op.so:system/lib/libfile_op.so \
+    $(LOCAL_PROP_DIR)/lib/libged.so:system/lib/libged.so \
+    $(LOCAL_PROP_DIR)/lib/libgpu_aux.so:system/lib/libgpu_aux.so \
+    $(LOCAL_PROP_DIR)/lib/libgralloc_extra.so:system/lib/libgralloc_extra.so \
+    $(LOCAL_PROP_DIR)/lib/libgui_ext.so:system/lib/libgui_ext.so \
     $(LOCAL_PROP_DIR)/lib/libhwm.so:system/lib/libhwm.so \
+    $(LOCAL_PROP_DIR)/lib/libion_mtk.so:system/lib/libion_mtk.so \
+    $(LOCAL_PROP_DIR)/lib/libm4u.so:system/lib/libm4u.so \
+    $(LOCAL_PROP_DIR)/lib/libmhalImageCodec.so:system/lib/libmhalImageCodec.so \
     $(LOCAL_PROP_DIR)/lib/libmnl.so:system/lib/libmnl.so \
+    $(LOCAL_PROP_DIR)/lib/libmp4enc_sa.ca7.so:system/lib/libmp4enc_sa.ca7.so \
+    $(LOCAL_PROP_DIR)/lib/libmrdump.so:system/lib/libmrdump.so \
+    $(LOCAL_PROP_DIR)/lib/libmsbc_mtk.so:system/lib/libmsbc_mtk.so \
+    $(LOCAL_PROP_DIR)/lib/libmtk_drvb.so:system/lib/libmtk_drvb.so \
+    $(LOCAL_PROP_DIR)/lib/libmtkjpeg.so:system/lib/libmtkjpeg.so \
+    $(LOCAL_PROP_DIR)/lib/libmtklimiter.so:system/lib/libmtklimiter.so \
+    $(LOCAL_PROP_DIR)/lib/libmtkshifter.so:system/lib/libmtkshifter.so \
     $(LOCAL_PROP_DIR)/lib/libnvram.so:system/lib/libnvram.so \
     $(LOCAL_PROP_DIR)/lib/libnvram_daemon_callback.so:system/lib/libnvram_daemon_callback.so \
     $(LOCAL_PROP_DIR)/lib/libnvram_platform.so:system/lib/libnvram_platform.so \
     $(LOCAL_PROP_DIR)/lib/libnvram_sec.so:system/lib/libnvram_sec.so \
-    $(LOCAL_PROP_DIR)/lib/hw/gps.default.so:system/lib/hw/gps.default.so \
-    $(LOCAL_PROP_DIR)/lib/hw/sensors.mt6735.so:system/lib/hw/sensors.mt6735.so
+    $(LOCAL_PROP_DIR)/lib/libpq_prot.so:system/lib/libpq_prot.so \
+    $(LOCAL_PROP_DIR)/lib/libpqservice.so:system/lib/libpqservice.so \
+    $(LOCAL_PROP_DIR)/lib/libprotobuf-cpp-full.so:system/lib/libprotobuf-cpp-full.so \
+    $(LOCAL_PROP_DIR)/lib/librecordalive.so:system/lib/librecordalive.so \
+    $(LOCAL_PROP_DIR)/lib/libril.so:system/lib/libril.so \
+    $(LOCAL_PROP_DIR)/lib/librilutils.so:system/lib/librilutils.so \
+    $(LOCAL_PROP_DIR)/lib/libsamsungDiamondVoiceExtSwb.so:system/lib/libsamsungDiamondVoiceExtSwb.so \
+    $(LOCAL_PROP_DIR)/lib/libsec-ril-dsds.so:system/lib/libsec-ril-dsds.so \
+    $(LOCAL_PROP_DIR)/lib/libsecaudioinfo.so:system/lib/libsecaudioinfo.so \
+    $(LOCAL_PROP_DIR)/lib/libsecnativefeature.so:system/lib/libsecnativefeature.so \
+    $(LOCAL_PROP_DIR)/lib/libsecril-client.so:system/lib/libsecril-client.so \
+    $(LOCAL_PROP_DIR)/lib/libspeech_enh_lib.so:system/lib/libspeech_enh_lib.so \
+    $(LOCAL_PROP_DIR)/lib/libstagefrighthw.so:system/lib/libstagefrighthw.so \
+    $(LOCAL_PROP_DIR)/lib/libtinycompress.so:system/lib/libtinycompress.so \
+    $(LOCAL_PROP_DIR)/lib/libtinyxml.so:system/lib/libtinyxml.so \
+    $(LOCAL_PROP_DIR)/lib/libui_ext.so:system/lib/libui_ext.so \
+    $(LOCAL_PROP_DIR)/lib/libvc1dec_sa.ca7.so:system/lib/libvc1dec_sa.ca7.so \
+    $(LOCAL_PROP_DIR)/lib/libvcodec_oal.so:system/lib/libvcodec_oal.so \
+    $(LOCAL_PROP_DIR)/lib/libvcodec_utility.so:system/lib/libvcodec_utility.so \
+    $(LOCAL_PROP_DIR)/lib/libvcodecdrv.so:system/lib/libvcodecdrv.so \
+    $(LOCAL_PROP_DIR)/lib/libvp8dec_sa.ca7.so:system/lib/libvp8dec_sa.ca7.so \
+    $(LOCAL_PROP_DIR)/lib/libxml2.so:system/lib/libxml2.so \
+    $(LOCAL_PROP_DIR)/xbin/mnld:system/xbin/mnld

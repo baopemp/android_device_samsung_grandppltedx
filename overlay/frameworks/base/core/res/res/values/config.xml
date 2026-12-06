@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Hardware keys present on SM-G532G: Home (1) + Back (2) + AppSwitch/Recents (16) + Volume (64) = 83 -->
+    <integer name="config_deviceHardwareKeys">83</integer>
+
+    <!-- Hardware keys capable of waking device: Home (1) + Volume (64) = 65 -->
+    <integer name="config_deviceHardwareWakeKeys">65</integer>
+
+    <!-- SM-G532G has no capacitive key backlight -->
+    <integer name="config_buttonBrightnessSettingDefault">0</integer>
+
+    <!-- SM-G532G has no RGB notification or battery LED -->
+    <bool name="config_intrusiveNotificationLed">false</bool>
+    <bool name="config_intrusiveBatteryLed">false</bool>
+    <bool name="config_multiColorNotificationLed">false</bool>
+    <bool name="config_multiColorBatteryLed">false</bool>
+
+    <!-- Enable software navigation bar toggle only if explicitly enabled by user -->
+    <bool name="config_showNavigationBar">false</bool>
+</resources>

@@ -18,8 +18,13 @@ extern void *memset(void *s, int c, size_t n);
 extern int strcmp(const char *a, const char *b);
 extern int clock_gettime(int clk_id, void *tp);
 extern int pthread_create(void *thread, const void *attr, void *(*start_routine)(void *), void *arg);
-extern int sync_wait(int fd, int timeout);
-extern int hw_get_module(const char *id, const void **module);
+extern void *dlopen(const char *filename, int flag);
+extern void *dlsym(void *handle, const char *symbol);
+
+typedef int (*pfn_sync_wait)(int fd, int timeout);
+typedef int (*pfn_hw_get_module)(const char *id, const void **module);
+static pfn_sync_wait g_sync_wait = (pfn_sync_wait)0;
+static pfn_hw_get_module g_hw_get_module = (pfn_hw_get_module)0;
 
 #define O_RDWR 2
 #define O_NONBLOCK 04000
@@ -68,8 +73,17 @@ static void neon_memcpy_fast(void *dst, const void *src, size_t n) {
 #define FBIOGET_FSCREENINFO 0x4602
 #define FBIOPAN_DISPLAY     0x4606
 #define FBIOBLANK           0x4611
+#define FBIO_WAITFORVSYNC   0x40044620U
+#define DISP_IOCTL_WAIT_VSYNC 0x40184fd5U
 #define FB_BLANK_UNBLANK    0
 #define FB_BLANK_POWERDOWN  4
+
+struct disp_vsync_cfg {
+    uint32_t session_id;
+    uint32_t vsync_cnt;
+    uint64_t vsync_ts;
+    uint64_t pad;
+};
 
 struct fb_bitfield {
     uint32_t offset;
@@ -228,6 +242,7 @@ typedef struct hwc_composer_device_1 {
 struct fb_hwc_ctx {
     hwc_composer_device_1_t device;
     int fb_fd;
+    int disp_fd;
     uint8_t *fb_base;
     size_t fb_size;
     struct fb_var_screeninfo vinfo;
@@ -240,17 +255,54 @@ struct fb_hwc_ctx {
     uint32_t swap_idx;
 };
 
+static int wait_hw_vsync(struct fb_hwc_ctx *ctx, int64_t *ts_out) {
+    uint32_t crt = 0;
+    if (ctx->fb_fd >= 0 && ioctl(ctx->fb_fd, FBIO_WAITFORVSYNC, &crt) == 0) {
+        if (ts_out) {
+            struct timespec_k now;
+            clock_gettime(CLOCK_MONOTONIC, &now);
+            *ts_out = (int64_t)now.tv_sec * 1000000000LL + (int64_t)now.tv_nsec;
+        }
+        return 0;
+    }
+    if (ctx->disp_fd >= 0) {
+        struct disp_vsync_cfg cfg;
+        memset(&cfg, 0, sizeof(cfg));
+        cfg.session_id = 0x10000U;
+        if (ioctl(ctx->disp_fd, DISP_IOCTL_WAIT_VSYNC, &cfg) == 0) {
+            if (ts_out) {
+                if (cfg.vsync_ts > 0) {
+                    *ts_out = (int64_t)cfg.vsync_ts;
+                } else {
+                    struct timespec_k now;
+                    clock_gettime(CLOCK_MONOTONIC, &now);
+                    *ts_out = (int64_t)now.tv_sec * 1000000000LL + (int64_t)now.tv_nsec;
+                }
+            }
+            return 0;
+        }
+    }
+    return -1;
+}
+
 static void *vsync_loop(void *arg) {
     struct fb_hwc_ctx *ctx = (struct fb_hwc_ctx *)arg;
     struct pollfd_k dummy;
     dummy.fd = -1;
     dummy.events = 0;
     while (!ctx->stop_thread) {
-        poll(&dummy, 0, 16);
-        if (ctx->vsync_enabled && !ctx->is_blanked && ctx->procs && ctx->procs->vsync) {
+        int64_t ts = 0;
+        if (ctx->is_blanked || !ctx->vsync_enabled) {
+            poll(&dummy, 0, 16);
+            continue;
+        }
+        if (wait_hw_vsync(ctx, &ts) != 0) {
+            poll(&dummy, 0, 16);
             struct timespec_k now;
             clock_gettime(CLOCK_MONOTONIC, &now);
-            int64_t ts = (int64_t)now.tv_sec * 1000000000LL + (int64_t)now.tv_nsec;
+            ts = (int64_t)now.tv_sec * 1000000000LL + (int64_t)now.tv_nsec;
+        }
+        if (ctx->vsync_enabled && !ctx->is_blanked && ctx->procs && ctx->procs->vsync) {
             ctx->procs->vsync(ctx->procs, 0, ts);
         }
     }
@@ -279,7 +331,7 @@ static int hwc_set(hwc_composer_device_1_t *dev, size_t numDisplays, hwc_display
         hwc_layer_1_t *layer = &d->hwLayers[i];
         if (layer->compositionType == 3 && layer->handle && ctx->gralloc && ctx->fb_base) {
             if (layer->acquireFenceFd >= 0) {
-                sync_wait(layer->acquireFenceFd, 1000);
+                if (g_sync_wait) g_sync_wait(layer->acquireFenceFd, 1000);
                 close(layer->acquireFenceFd);
                 layer->acquireFenceFd = -1;
             }
@@ -307,6 +359,7 @@ static int hwc_set(hwc_composer_device_1_t *dev, size_t numDisplays, hwc_display
                 ctx->gralloc->unlock(ctx->gralloc, layer->handle);
                 ctx->vinfo.yoffset = yoff;
                 ioctl(ctx->fb_fd, FBIOPAN_DISPLAY, &ctx->vinfo);
+                wait_hw_vsync(ctx, (int64_t *)0);
             }
         } else if (layer->acquireFenceFd >= 0) {
             close(layer->acquireFenceFd);
@@ -390,6 +443,7 @@ static int hwc_close(hw_device_t *dev) {
     if (!ctx) return 0;
     ctx->stop_thread = 1;
     if (ctx->fb_base && ctx->fb_base != MAP_FAILED) munmap(ctx->fb_base, ctx->fb_size);
+    if (ctx->disp_fd >= 0) close(ctx->disp_fd);
     if (ctx->fb_fd >= 0) close(ctx->fb_fd);
     free(ctx);
     return 0;
@@ -401,6 +455,7 @@ static int hwc_open(const void *module, const char *name, void **device) {
     if (!ctx) return -12;
 
     ctx->fb_fd = open("/dev/graphics/fb0", O_RDWR);
+    ctx->disp_fd = open("/dev/mtk_disp_mgr", O_RDWR);
     if (ctx->fb_fd < 0) {
         free(ctx);
         return -19;
@@ -419,8 +474,16 @@ static int hwc_open(const void *module, const char *name, void **device) {
         ctx->fb_base = (uint8_t *)0;
     }
 
+    if (!g_hw_get_module) {
+        void *h = dlopen("libhardware.so", 1);
+        if (h) g_hw_get_module = (pfn_hw_get_module)dlsym(h, "hw_get_module");
+    }
+    if (!g_sync_wait) {
+        void *s = dlopen("libsync.so", 1);
+        if (s) g_sync_wait = (pfn_sync_wait)dlsym(s, "sync_wait");
+    }
     const void *gmod = (const void *)0;
-    if (hw_get_module("gralloc", &gmod) == 0) {
+    if (g_hw_get_module && g_hw_get_module("gralloc", &gmod) == 0) {
         ctx->gralloc = (const gralloc_module_t *)gmod;
     }
 

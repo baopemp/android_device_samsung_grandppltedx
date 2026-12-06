@@ -223,6 +223,61 @@ def main():
             replace_exact(prop_svc, anchor, anchor + "\n" + gps_line, "init_gps_property_perms")
     print(f"Applied init property_service.c GPS perms cleanly in {prop_svc}")
 
+    # Disable source RIL modules that are replaced by patched stock Samsung RIL v3.0 blobs
+    for ril_sub in ("rild", "libril", "librilutils", "reference-ril"):
+        mk = os.path.join(cm11_root, "hardware", "ril", ril_sub, "Android.mk")
+        if os.path.isfile(mk):
+            os.rename(mk, mk + ".disabled")
+            print(f"Disabled source module {mk}")
+
+    # Add 4-arg DSDS constructor to SamsungQualcommRIL so MSimPhoneFactory can instantiate it
+    sq_ril = os.path.join(
+        cm11_root,
+        "frameworks", "opt", "telephony", "src", "java",
+        "com", "android", "internal", "telephony", "SamsungQualcommRIL.java",
+    )
+    if os.path.isfile(sq_ril):
+        with open(sq_ril, "r", encoding="utf-8") as f:
+            sq_txt = f.read()
+        if "Integer instanceId" not in sq_txt:
+            old_ctor = """    public SamsungQualcommRIL(Context context, int networkMode,
+            int cdmaSubscription) {
+        super(context, networkMode, cdmaSubscription);
+        mAudioManager = (AudioManager)mContext.getSystemService(Context.AUDIO_SERVICE);
+        mQANElements = SystemProperties.getInt("ro.ril.telephony.mqanelements", 4);
+    }"""
+            new_ctor = old_ctor + """
+
+    public SamsungQualcommRIL(Context context, int networkMode,
+            int cdmaSubscription, Integer instanceId) {
+        super(context, networkMode, cdmaSubscription, instanceId);
+        mAudioManager = (AudioManager)mContext.getSystemService(Context.AUDIO_SERVICE);
+        mQANElements = SystemProperties.getInt("ro.ril.telephony.mqanelements", 4);
+    }"""
+            replace_exact(sq_ril, old_ctor, new_ctor, "samsung_qualcomm_ril_dsds_ctor")
+            print(f"Added 4-arg DSDS constructor to {sq_ril}")
+
+    # Replace libtinyalsa shared build with patched stock MTK libtinyalsa.so while keeping headers
+    tiny_mk = os.path.join(cm11_root, "external", "tinyalsa", "Android.mk")
+    if os.path.isfile(tiny_mk):
+        with open(tiny_mk, "r", encoding="utf-8") as f:
+            t_txt = f.read()
+        if "BUILD_PREBUILT" not in t_txt:
+            prebuilt_tiny = """LOCAL_PATH := $(call my-dir)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := libtinyalsa
+LOCAL_MODULE_CLASS := SHARED_LIBRARIES
+LOCAL_MODULE_SUFFIX := .so
+LOCAL_MODULE_TAGS := optional
+LOCAL_SRC_FILES := ../../device/samsung/grandppltedx/proprietary/lib/libtinyalsa.so
+LOCAL_EXPORT_C_INCLUDE_DIRS := $(LOCAL_PATH)/include
+include $(BUILD_PREBUILT)
+"""
+            with open(tiny_mk, "w", encoding="utf-8", newline="\n") as f:
+                f.write(prebuilt_tiny)
+            print(f"Replaced {tiny_mk} with stock MTK libtinyalsa.so BUILD_PREBUILT")
+
 
 if __name__ == "__main__":
     main()

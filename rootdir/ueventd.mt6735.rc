@@ -19,6 +19,18 @@
 # MediaTek graphics and video codecs
 /dev/mali0                0666   system     graphics
 /dev/ion                  0666   system     graphics
+/dev/mtk_disp_mgr         0660   system     graphics
 /dev/M4U_device           0666   system     media
 /dev/Vcodec               0660   media      system
 /dev/MTK_SMI              0666   media      graphics
+/dev/eac                  0660   media      audio
+
+# MediaTek CCCI / RIL modem nodes
+/dev/ccci*                0660   radio      radio
+/dev/ccci_aud             0660   audio      audio
+/dev/ccci_pcm_rx          0660   audio      audio
+/dev/ccci_pcm_tx          0660   audio      audio
+/dev/ttyC*                0660   radio      radio
+/dev/eemcs*               0660   radio      radio
+/dev/umts_*               0660   radio      radio
+/dev/fm                   0660   system     audio

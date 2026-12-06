@@ -12,6 +12,7 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/egl.cfg:system/lib/egl/egl.cfg \
     $(LOCAL_PATH)/configs/media_codecs.xml:system/etc/media_codecs.xml \
     $(LOCAL_PATH)/configs/audio_policy.conf:system/etc/audio_policy.conf \
+    $(LOCAL_PATH)/configs/apns-conf.xml:system/etc/apns-conf.xml \
     $(LOCAL_PATH)/configs/agps_profiles_conf2.xml:system/etc/agps_profiles_conf2.xml \
     $(LOCAL_PATH)/configs/wifi/wpa_supplicant.conf:system/etc/wifi/wpa_supplicant.conf \
     $(LOCAL_PATH)/configs/wifi/wpa_supplicant_overlay.conf:system/etc/wifi/wpa_supplicant_overlay.conf \
@@ -49,19 +50,42 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.opengles.version=196608 \
     persist.sys.ui.hw=1 \
     debug.egl.hw=1 \
+    debug.egl.swapinterval=1 \
     debug.sf.hw=1 \
     debug.composition.type=gpu \
     hwui.render_dirty_regions=false \
+    debug.hwui.render_dirty_regions=false \
+    debug.hwui.disable_scissor_opt=true \
+    ro.hwui.disable_scissor_opt=true \
     ro.hwui.texture_cache_size=48 \
     ro.hwui.layer_cache_size=32 \
     ro.hwui.path_cache_size=16 \
     ro.hwui.gradient_cache_size=1 \
     ro.hwui.drop_shadow_cache_size=4 \
     ro.hwui.r_buffer_cache_size=4 \
-    ro.hwui.text_small_cache_width=1024 \
-    ro.hwui.text_small_cache_height=1024 \
-    ro.hwui.text_large_cache_width=2048 \
+    ro.hwui.text_small_cache_width=512 \
+    ro.hwui.text_small_cache_height=512 \
+    ro.hwui.text_large_cache_width=1024 \
     ro.hwui.text_large_cache_height=1024 \
+    persist.radio.multisim.config=dsds \
+    ro.multisim.simslotcount=2 \
+    ro.telephony.ril_class=SamsungQualcommRIL \
+    rild.libpath=/system/lib/libsec-ril-dsds.so \
+    rild.libpath2=/system/lib/libsec-ril-dsds.so \
+    rild.libargs=-d /dev/ttyC0 \
+    ro.telephony.default_network=9 \
+    ro.mtk_enable_md1=1 \
+    ro.mtk_lte_support=1 \
+    ro.mtk_gemini_support=1 \
+    persist.radio.gemini_support=1 \
+    ril.current.share_modem=2 \
+    ril.first.md=1 \
+    ril.flightmode.poweroffMD=0 \
+    ril.radiooff.poweroffMD=0 \
+    ro.mtk_ims_support=1 \
+    ro.mtk_volte_support=1 \
+    ro.mtk.volte.enable=1 \
+    persist.dbg.volte_avail_ovr=1 \
     dalvik.vm.heapstartsize=8m \
     dalvik.vm.heapgrowthlimit=96m \
     dalvik.vm.heapsize=256m \
