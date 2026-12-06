@@ -175,6 +175,7 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PROP_DIR)/lib/librilutils.so:system/lib/librilutils.so \
     $(LOCAL_PROP_DIR)/lib/libsamsungDiamondVoiceExtSwb.so:system/lib/libsamsungDiamondVoiceExtSwb.so \
     $(LOCAL_PROP_DIR)/lib/libsec-ril-dsds.so:system/lib/libsec-ril-dsds.so \
+    $(LOCAL_PROP_DIR)/lib/libsec-ril.so:system/lib/libsec-ril.so \
     $(LOCAL_PROP_DIR)/lib/libsecaudioinfo.so:system/lib/libsecaudioinfo.so \
     $(LOCAL_PROP_DIR)/lib/libsecnativefeature.so:system/lib/libsecnativefeature.so \
     $(LOCAL_PROP_DIR)/lib/libsecril-client.so:system/lib/libsecril-client.so \
