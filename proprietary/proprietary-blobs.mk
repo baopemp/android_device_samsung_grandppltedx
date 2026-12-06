@@ -188,5 +188,4 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PROP_DIR)/lib/libvcodec_utility.so:system/lib/libvcodec_utility.so \
     $(LOCAL_PROP_DIR)/lib/libvcodecdrv.so:system/lib/libvcodecdrv.so \
     $(LOCAL_PROP_DIR)/lib/libvp8dec_sa.ca7.so:system/lib/libvp8dec_sa.ca7.so \
-    $(LOCAL_PROP_DIR)/lib/libxml2.so:system/lib/libxml2.so \
     $(LOCAL_PROP_DIR)/xbin/mnld:system/xbin/mnld

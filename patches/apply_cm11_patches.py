@@ -278,6 +278,27 @@ include $(BUILD_PREBUILT)
                 f.write(prebuilt_tiny)
             print(f"Replaced {tiny_mk} with stock MTK libtinyalsa.so BUILD_PREBUILT")
 
+    # Replace libxml2 shared build with patched stock libxml2.so (avoids CM11 external/libxml2 xmlHaltParser link error)
+    xml2_mk = os.path.join(cm11_root, "external", "libxml2", "Android.mk")
+    if os.path.isfile(xml2_mk):
+        with open(xml2_mk, "r", encoding="utf-8") as f:
+            x_txt = f.read()
+        if "BUILD_PREBUILT" not in x_txt:
+            prebuilt_xml2 = """LOCAL_PATH := $(call my-dir)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := libxml2
+LOCAL_MODULE_CLASS := SHARED_LIBRARIES
+LOCAL_MODULE_SUFFIX := .so
+LOCAL_MODULE_TAGS := optional
+LOCAL_SRC_FILES := ../../device/samsung/grandppltedx/proprietary/lib/libxml2.so
+LOCAL_EXPORT_C_INCLUDE_DIRS := $(LOCAL_PATH)/include
+include $(BUILD_PREBUILT)
+"""
+            with open(xml2_mk, "w", encoding="utf-8", newline="\n") as f:
+                f.write(prebuilt_xml2)
+            print(f"Replaced {xml2_mk} with stock libxml2.so BUILD_PREBUILT")
+
 
 if __name__ == "__main__":
     main()

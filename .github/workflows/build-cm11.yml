@@ -134,4 +134,5 @@ jobs:
             cm11/out/target/product/grandppltedx/system/bin/wpa_cli
             cm11/out/target/product/grandppltedx/system/bin/hostapd
             cm11/out/target/product/grandppltedx/system/framework/framework-res.apk
+            cm11/out/target/product/grandppltedx/system/framework/telephony-common.jar
           if-no-files-found: warn
