@@ -15,7 +15,7 @@
         android:layout_weight="1" >
 
         <TextView
-            android:text="Band:"
+            android:text="@string/sf_ui_str_041"
             android:textColor="#ff33b5e5"
             android:singleLine="true"
             android:layout_weight="1"
@@ -33,31 +33,31 @@
 
             <RadioButton
                 android:id="@+id/rb_band_eu"
-                android:contentDescription="Band EU+"
+                android:contentDescription="@string/sf_ui_str_042"
                 android:layout_weight="1"
                 android:layout_width="0dip"
                 android:layout_height="match_parent"
-                android:text="EU+"
+                android:text="@string/sf_ui_str_043"
                 android:onClick="gap_gui_clicked"
                 android:checked="true" />
 
             <RadioButton
                 android:id="@+id/rb_band_us"
-                android:contentDescription="Band USA"
+                android:contentDescription="@string/sf_ui_str_044"
                 android:layout_weight="1"
                 android:layout_width="0dip"
                 android:layout_height="match_parent"
-                android:text="USA"
+                android:text="@string/sf_ui_str_045"
                 android:onClick="gap_gui_clicked"
                 android:checked="false" />
 
             <RadioButton
                 android:id="@+id/rb_band_uu"
-                android:contentDescription="Band Wide"
+                android:contentDescription="@string/sf_ui_str_046"
                 android:layout_weight="1"
                 android:layout_width="0dip"
                 android:layout_height="match_parent"
-                android:text="UU"
+                android:text="@string/sf_ui_str_047"
                 android:onClick="gap_gui_clicked"
                 android:checked="false" />
         </RadioGroup>
@@ -70,7 +70,7 @@
         android:layout_weight="1" >
 
         <TextView
-            android:text="Mode:"
+            android:text="@string/sf_ui_str_048"
             android:textColor="#ff33b5e5"
             android:singleLine="true"
             android:layout_weight="1"
@@ -81,8 +81,8 @@
 
         <CheckBox
             android:id="@+id/cb_tuner_stereo"
-            android:contentDescription="Stereo"
-            android:text="Stereo"
+            android:contentDescription="@string/sf_ui_str_049"
+            android:text="@string/sf_ui_str_049"
             android:layout_weight="1"
             android:layout_width="0dip"
             android:layout_height="match_parent"
@@ -91,8 +91,8 @@
 
         <CheckBox
             android:id="@+id/cb_speaker"
-            android:contentDescription="Speaker"
-            android:text="Speaker"
+            android:contentDescription="@string/sf_ui_str_050"
+            android:text="@string/sf_ui_str_050"
             android:layout_weight="1"
             android:layout_width="0dip"
             android:layout_height="match_parent"

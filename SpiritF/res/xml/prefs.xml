@@ -3,28 +3,28 @@
 
     <ListPreference
         android:key="tuner_band"
-        android:title="Frequency Band"
+        android:title="@string/sf_ui_str_051"
         android:entries="@array/tuner_band_entries"
         android:entryValues="@array/tuner_band_values"
         android:defaultValue="EU" />
 
     <ListPreference
         android:key="audio_output"
-        android:title="Audio Output"
+        android:title="@string/sf_ui_str_052"
         android:entries="@array/audio_output"
         android:entryValues="@array/audio_output"
         android:defaultValue="Headset" />
 
     <ListPreference
         android:key="tuner_stereo"
-        android:title="Channel Mode"
+        android:title="@string/sf_ui_str_053"
         android:entries="@array/tuner_stereo"
         android:entryValues="@array/tuner_stereo"
         android:defaultValue="Stereo" />
 
     <ListPreference
         android:key="tuner_rds_state"
-        android:title="RDS"
+        android:title="@string/sf_ui_str_054"
         android:entries="@array/rds_state_entries"
         android:entryValues="@array/rds_state_values"
         android:defaultValue="Start" />

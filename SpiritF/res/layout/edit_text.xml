@@ -7,7 +7,7 @@ android:orientation="vertical">
 
   <EditText
   android:id="@+id/edit_text"
-  android:contentDescription="Preset rename"
+  android:contentDescription="@string/sf_ui_str_002"
   android:layout_height="wrap_content"
   android:layout_width="match_parent"
   android:scrollHorizontally="true"

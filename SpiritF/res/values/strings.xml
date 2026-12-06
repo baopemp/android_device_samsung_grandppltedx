@@ -1,4 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">FM Radio</string>
+    <string name="sf_ui_str_001" translatable="false">Frequency</string>
+    <string name="sf_ui_str_002" translatable="false">Preset rename</string>
+    <string name="sf_ui_str_003" translatable="false">Preset 0</string>
+    <string name="sf_ui_str_004" translatable="false"></string>
+    <string name="sf_ui_str_005" translatable="false">Preset 1</string>
+    <string name="sf_ui_str_006" translatable="false">Preset 2</string>
+    <string name="sf_ui_str_007" translatable="false">Preset 3</string>
+    <string name="sf_ui_str_008" translatable="false">Preset 4</string>
+    <string name="sf_ui_str_009" translatable="false">Preset 5</string>
+    <string name="sf_ui_str_010" translatable="false">Preset 6</string>
+    <string name="sf_ui_str_011" translatable="false">Preset 7</string>
+    <string name="sf_ui_str_012" translatable="false">Preset 8</string>
+    <string name="sf_ui_str_013" translatable="false">Preset 9</string>
+    <string name="sf_ui_str_014" translatable="false">Preset 10</string>
+    <string name="sf_ui_str_015" translatable="false">Preset 11</string>
+    <string name="sf_ui_str_016" translatable="false">Preset 12</string>
+    <string name="sf_ui_str_017" translatable="false">Preset 13</string>
+    <string name="sf_ui_str_018" translatable="false">Preset 14</string>
+    <string name="sf_ui_str_019" translatable="false">Preset 15</string>
+    <string name="sf_ui_str_020" translatable="false">Band</string>
+    <string name="sf_ui_str_021" translatable="false">RSSI</string>
+    <string name="sf_ui_str_022" translatable="false">Record</string>
+    <string name="sf_ui_str_023" translatable="false">Pilot</string>
+    <string name="sf_ui_str_024" translatable="false">RDS PS</string>
+    <string name="sf_ui_str_025" translatable="false">FM Radio</string>
+    <string name="sf_ui_str_026" translatable="false">Output</string>
+    <string name="sf_ui_str_027" translatable="false">Volume</string>
+    <string name="sf_ui_str_028" translatable="false">RDS RT</string>
+    <string name="sf_ui_str_029" translatable="false">RDS PI</string>
+    <string name="sf_ui_str_030" translatable="false">RDS PT</string>
+    <string name="sf_ui_str_031" translatable="false">CDown</string>
+    <string name="sf_ui_str_032" translatable="false">Phase</string>
+    <string name="sf_ui_str_033" translatable="false">Previous</string>
+    <string name="sf_ui_str_034" translatable="false">Next</string>
+    <string name="sf_ui_str_035" translatable="false">Visualizer</string>
+    <string name="sf_ui_str_036" translatable="false">Stop</string>
+    <string name="sf_ui_str_037" translatable="false">Menu</string>
+    <string name="sf_ui_str_038" translatable="false">MENU</string>
+    <string name="sf_ui_str_039" translatable="false">Pause</string>
+    <string name="sf_ui_str_040" translatable="false">Pause / Play</string>
+    <string name="sf_ui_str_041" translatable="false">Band:</string>
+    <string name="sf_ui_str_042" translatable="false">Band EU+</string>
+    <string name="sf_ui_str_043" translatable="false">EU+</string>
+    <string name="sf_ui_str_044" translatable="false">Band USA</string>
+    <string name="sf_ui_str_045" translatable="false">USA</string>
+    <string name="sf_ui_str_046" translatable="false">Band Wide</string>
+    <string name="sf_ui_str_047" translatable="false">UU</string>
+    <string name="sf_ui_str_048" translatable="false">Mode:</string>
+    <string name="sf_ui_str_049" translatable="false">Stereo</string>
+    <string name="sf_ui_str_050" translatable="false">Speaker</string>
+    <string name="sf_ui_str_051" translatable="false">Frequency Band</string>
+    <string name="sf_ui_str_052" translatable="false">Audio Output</string>
+    <string name="sf_ui_str_053" translatable="false">Channel Mode</string>
+    <string name="sf_ui_str_054" translatable="false">RDS</string>
 </resources>
