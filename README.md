@@ -1,6 +1,6 @@
-# CyanogenMod 11.0 (Android 4.4.4 KitKat) for Samsung Galaxy J2 Prime (`grandppltedx`)
+# LineageOS 11.0 (Android 4.4.4 KitKat) for Samsung Galaxy J2 Prime (`grandppltedx`)
 
-Self-contained CyanogenMod 11.0 device tree, KitKat compatibility shims, pre-patched vendor blobs, and `PWR_WP`-free `6.51 GiB` userdata tools for the Samsung Galaxy J2 Prime / Grand Prime Plus (`SM-G532G`, MediaTek `MT6737T` / `mt6735`, ARMv7 32-bit, Mali-T720 MP2, `540x960` qHD, 8 GB eMMC).
+Self-contained LineageOS 11.0 device tree, KitKat compatibility shims, pre-patched vendor blobs, and `PWR_WP`-free `6.51 GiB` userdata tools for the Samsung Galaxy J2 Prime / Grand Prime Plus (`SM-G532G`, MediaTek `MT6737T` / `mt6735`, ARMv7 32-bit, Mali-T720 MP2, `540x960` qHD, 8 GB eMMC).
 
 This repository requires no phone dump to build: all verified proprietary blobs, NDK shims, source patches, and GitHub Actions workflows are included directly in the tree.
 
@@ -24,8 +24,8 @@ Prebuilt, on-device verified binaries are published on the [GitHub Releases](htt
 
 | File | Purpose | Target Slot / Tool |
 | :--- | :--- | :--- |
-| `cm-11.0-20261206-UNOFFICIAL-grandppltedx.zip` | Complete flashable CM-11.0 ROM (includes `CLASSAB 12Db` audio and `/efs` MAC fix) | TWRP Install |
-| `recovery_dual.img` | Dual-slot CM-11.0 + patched TWRP (skips read-only prompt, persists settings, `PWR_WP`-free) | `recovery` (`mmcblk0p13`) |
+| `lineage-11.0-20261206-UNOFFICIAL-grandppltedx.zip` | Complete `release-keys` signed LineageOS 11.0 ROM (`CLASSAB 12Db` audio, `/efs` MAC fix) | TWRP Install |
+| `recovery_dual.img` | Dual-slot LineageOS 11.0 + patched TWRP (skips read-only prompt, persists settings, `PWR_WP`-free) | `recovery` (`mmcblk0p13`) |
 | `boot_trampoline.img` | 1-second normal-boot trampoline to enter `boot_mode == 2` without `PWR_WP` | `boot` (`mmcblk0p14`) |
 | `pgpt_651gb.tar` | Optional repartition table (`576 MiB` `/system`, `16 MiB` `/cache`, `6.51 GiB` `/data`) | Odin `AP` slot |
 | `pgpt_stock_restore.tar` | Restores stock Samsung GPT (`3.0 GiB` `/system`, `4.0 GiB` `/data`) | Odin `AP` slot |
@@ -39,7 +39,7 @@ Always back up your internal storage and `EFS` before flashing. Ensure OEM Unloc
 
 1. Flash TWRP (`recovery_dual.img` or any `grandpplte` TWRP) and boot into TWRP (`VolUp + Home + Power`).
 2. Wipe `System`, `Data`, `Cache`, and `Dalvik Cache` (or Format Data if coming from stock TouchWiz).
-3. Copy `cm-11.0-20261206-UNOFFICIAL-grandppltedx.zip` to the phone and install it in TWRP.
+3. Copy `lineage-11.0-20261206-UNOFFICIAL-grandppltedx.zip` to the phone and install it in TWRP.
 4. Reboot to System. First boot takes roughly 60 seconds for initial dexopt.
 
 ### Option B: Expanded `6.51 GiB` `/data` Install (Recommended, `+2.50 GiB` Reclaimed)
@@ -49,9 +49,9 @@ Stock `lk.bin` write-protects the `3.0 GiB` `system` region (`PWR_WP`) on normal
 1. In TWRP, flash `recovery_dual.img` to the `Recovery` partition (`mmcblk0p13`), then reboot into Download Mode (`VolDown + Home + Power`).
 2. In Odin, load `pgpt_651gb.tar` into the `AP` slot and click Start. The phone reboots into TWRP with the new layout (`576 MiB` `/system`, `16 MiB` `/cache`, `1 MiB` `/hidden`, `6.51 GiB` `/data`).
 3. In TWRP, format `System`, `Cache`, and `Data` as `ext4` (optionally run `tune2fs -m 0` on `mmcblk0p26` and `mmcblk0p29` via ADB shell for `0%` reserved blocks).
-4. Install `cm-11.0-20261206-UNOFFICIAL-grandppltedx.zip` in TWRP.
+4. Install `lineage-11.0-20261206-UNOFFICIAL-grandppltedx.zip` in TWRP.
 5. Flash `boot_trampoline.img` to the `Boot` partition (`mmcblk0p14`) in TWRP (`Install` -> `Install Image` -> `Boot`).
-6. Reboot to System. Normal power-on and `adb reboot` automatically trampoline into CM-11.0 without `PWR_WP`; `adb reboot recovery` or `VolUp + Home + Power` enters TWRP directly.
+6. Reboot to System. Normal power-on and `adb reboot` automatically trampoline into LineageOS 11.0 without `PWR_WP`; `adb reboot recovery` or `VolUp + Home + Power` enters TWRP directly.
 
 To revert to the stock partition table at any time, flash `pgpt_stock_restore.tar` in Odin's `AP` slot and reformat `System`, `Cache`, and `Data` in TWRP.
 
@@ -60,9 +60,9 @@ To revert to the stock partition table at any time, flash `pgpt_stock_restore.ta
 ### Method 1: One-Click GitHub Actions CI (Recommended)
 
 1. Fork this repository on GitHub.
-2. Open the **Actions** tab and select **Build CyanogenMod 11.0 (grandppltedx)**.
-3. Click **Run workflow** (optionally set `clean_build=true` for a clean rebuild).
-4. Wait for the job to complete and download the `cm11-grandppltedx-ota` artifact containing the flashable OTA zip and `boot.img`.
+2. Open the **Actions** tab and select **Build LineageOS 11.0 (KitKat) for grandppltedx**.
+3. Click **Run workflow** (optionally configure the `ANDROID_SIGNING_KEYS_B64` repository secret to sign builds with your own `release-keys`; forks without the secret automatically fall back to `test-keys`).
+4. Wait for the job to complete and download the `lineage11-grandppltedx-artifacts` artifact containing the flashable OTA zip and `boot.img`.
 
 For fast shim/HAL-only iteration (`~15` seconds), run the **Build KitKat Shims** workflow.
 

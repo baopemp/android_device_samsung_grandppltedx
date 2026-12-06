@@ -58,12 +58,22 @@ jobs:
           restore-keys: |
             cm11-ccache-
 
-      - name: Build CM-11.0 inside Ubuntu 14.04 container (OpenJDK 7 + GCC 4.8 + Make 3.81)
+      - name: Build LineageOS 11.0 inside Ubuntu 14.04 container (OpenJDK 7 + GCC 4.8 + Make 3.81)
+        env:
+          ANDROID_SIGNING_KEYS_B64: ${{ secrets.ANDROID_SIGNING_KEYS_B64 }}
         run: |
           mkdir -p "${{ github.workspace }}/ccache"
+          KEYS_MOUNT=""
+          if [ -n "$ANDROID_SIGNING_KEYS_B64" ]; then
+            mkdir -p "${{ github.workspace }}/.signing_keys"
+            chmod 700 "${{ github.workspace }}/.signing_keys"
+            printf '%s' "$ANDROID_SIGNING_KEYS_B64" | base64 -d | tar -xzf - -C "${{ github.workspace }}/.signing_keys"
+            KEYS_MOUNT="-v ${{ github.workspace }}/.signing_keys:/keys:ro"
+          fi
           docker run --rm \
             -v "${{ github.workspace }}/cm11:/src" \
             -v "${{ github.workspace }}/ccache:/ccache" \
+            $KEYS_MOUNT \
             -e MAKE_TARGET="${{ github.event.inputs.make_target || 'otapackage' }}" \
             ubuntu:14.04 /bin/bash -c '
               set -e
@@ -85,15 +95,33 @@ jobs:
               ccache -s
               source build/envsetup.sh
               lunch cm_grandppltedx-userdebug
-              make -j$(nproc) $MAKE_TARGET
+
+              if [ "$MAKE_TARGET" = "otapackage" ] && [ -f /keys/releasekey.pk8 ]; then
+                echo "Building release-keys signed LineageOS 11.0 OTA package..."
+                make -j$(nproc) target-files-package
+                TF_ZIP=$(ls -1t out/target/product/grandppltedx/obj/PACKAGING/target_files_intermediates/cm_grandppltedx-target_files-*.zip | head -n 1)
+                SIGNED_TF=out/target/product/grandppltedx/signed-target_files.zip
+                OTA_OUT="out/target/product/grandppltedx/lineage-11.0-$(date +%Y%m%d)-UNOFFICIAL-grandppltedx.zip"
+                ./build/tools/releasetools/sign_target_files_apks -o -d /keys "$TF_ZIP" "$SIGNED_TF"
+                ./build/tools/releasetools/ota_from_target_files -k /keys/releasekey "$SIGNED_TF" "$OTA_OUT"
+                rm -f "$SIGNED_TF"
+                ls -lh "$OTA_OUT"
+              else
+                make -j$(nproc) $MAKE_TARGET
+              fi
               ccache -s
             '
+
+      - name: Wipe ephemeral signing keys
+        if: always()
+        run: |
+          rm -rf "${{ github.workspace }}/.signing_keys"
 
       - name: Upload build artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cm11-grandppltedx-artifacts
+          name: lineage11-grandppltedx-artifacts
           path: |
             cm11/out/target/product/grandppltedx/*.zip
             cm11/out/target/product/grandppltedx/boot.img
