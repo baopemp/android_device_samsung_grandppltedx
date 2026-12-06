@@ -263,6 +263,10 @@ def main():
             AsyncResult.forMessage(result, null, null);
             result.sendToTarget();
         }
+        if (mSubscriptionStatusRegistrants != null) {
+            mSubscriptionStatusRegistrants.notifyRegistrants(
+                    new AsyncResult(null, new int[] { subStatus }, null));
+        }
     }
 
     @Override
