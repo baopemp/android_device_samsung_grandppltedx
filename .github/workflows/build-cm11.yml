@@ -98,7 +98,7 @@ jobs:
 
               if [ "$MAKE_TARGET" = "otapackage" ] && [ -f /keys/releasekey.pk8 ]; then
                 echo "Building release-keys signed LineageOS 11.0 OTA package..."
-                make -j$(nproc) target-files-package
+                make -j$(nproc) target-files-package imgdiff bsdiff
                 TF_ZIP=$(ls -1t out/target/product/grandppltedx/obj/PACKAGING/target_files_intermediates/cm_grandppltedx-target_files-*.zip | head -n 1)
                 SIGNED_TF=out/target/product/grandppltedx/signed-target_files.zip
                 OTA_OUT="out/target/product/grandppltedx/lineage-11.0-$(date +%Y%m%d)-UNOFFICIAL-grandppltedx.zip"
