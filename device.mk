@@ -85,7 +85,6 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.telephony.ril_class=SamsungQualcommRIL \
     rild.libpath=/system/lib/libsec-ril.so \
     rild.libpath2=/system/lib/libsec-ril-dsds.so \
-    rild.libargs=-d /dev/ttyC0 \
     ro.telephony.default_network=9,9 \
     telephony.lteOnGsmDevice=1 \
     persist.radio.apm_sim_not_pwdn=1 \
