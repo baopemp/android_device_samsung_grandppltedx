@@ -449,6 +449,803 @@ include $(BUILD_PREBUILT)
             replace_exact(omx_node_cpp, old_freenode, new_freenode, "omx_freenode_unlock_before_delete")
             print(f"Patched OMXNodeInstance::freeNode unlock-before-delete in {omx_node_cpp}")
 
+    patch_torch(cm11_root)
+
+
+def patch_torch(cm11_root):
+    torch_dir = os.path.join(cm11_root, "packages", "apps", "Torch")
+    if not os.path.isdir(torch_dir):
+        return
+
+    cfg_xml = os.path.join(torch_dir, "res", "values", "config.xml")
+    with open(cfg_xml, "r", encoding="utf-8") as f:
+        cfg_txt = f.read()
+    if "flashDevice2" not in cfg_txt:
+        replace_exact(
+            cfg_xml,
+            """    <!-- Full path to the sysfs toggle -->
+    <string name="flashDevice">/sys/class/leds/flashlight/brightness</string>
+    <!-- Full path to the sysfs luminosity -->
+    <string name="flashDeviceLuminosity"></string>""",
+            """    <!-- Full path to the sysfs toggle -->
+    <string name="flashDevice">/sys/class/leds/flashlight/brightness</string>
+    <!-- Full path to the optional second sysfs flash -->
+    <string name="flashDevice2"></string>
+    <!-- Full path to the sysfs luminosity -->
+    <string name="flashDeviceLuminosity"></string>""",
+            "torch_config_flashDevice2",
+        )
+        replace_exact(
+            cfg_xml,
+            """    <!-- Highest setting, leave -1 if it doesn't exist -->
+    <integer name="valueDeathRay">3</integer>""",
+            """    <!-- Highest setting, leave -1 if it doesn't exist -->
+    <integer name="valueDeathRay">3</integer>
+    <!-- Optional second flash settings -->
+    <integer name="valueSecondOn">1</integer>
+    <integer name="valueSecondHigh">100</integer>""",
+            "torch_config_second_values",
+        )
+
+    str_xml = os.path.join(torch_dir, "res", "values", "strings.xml")
+    with open(str_xml, "r", encoding="utf-8") as f:
+        str_txt = f.read()
+    if "label_second_flash" not in str_txt:
+        replace_exact(
+            str_xml,
+            '    <string name="label_high">High brightness</string>',
+            '    <string name="label_high">High brightness</string>\n'
+            '    <string name="label_second_flash">Second flash</string>',
+            "torch_strings_second_flash",
+        )
+
+    menu_xml = os.path.join(torch_dir, "res", "menu", "main.xml")
+    with open(menu_xml, "r", encoding="utf-8") as f:
+        menu_txt = f.read()
+    if "action_second_flash" not in menu_txt:
+        replace_exact(
+            menu_xml,
+            """    <item
+        android:id="@+id/action_high_brightness"
+        android:title="@string/label_high"
+        android:showAsAction="never"
+        android:checkable="true" />
+</menu>""",
+            """    <item
+        android:id="@+id/action_high_brightness"
+        android:title="@string/label_high"
+        android:showAsAction="never"
+        android:checkable="true" />
+    <item
+        android:id="@+id/action_second_flash"
+        android:title="@string/label_second_flash"
+        android:showAsAction="never"
+        android:checkable="true" />
+</menu>""",
+            "torch_menu_second_flash",
+        )
+
+    layout_xml = os.path.join(torch_dir, "res", "layout", "main.xml")
+    with open(layout_xml, "r", encoding="utf-8") as f:
+        layout_txt = f.read()
+    if "controls_bar" not in layout_txt:
+        replace_exact(
+            layout_xml,
+            """    <ImageView
+        android:id="@+id/lightbulb_on"
+        android:layout_width="@dimen/lighbulb_size"
+        android:layout_height="@dimen/lighbulb_size"
+        android:layout_gravity="center"
+        android:src="@drawable/ic_lightbulb_on"
+        android:alpha="0" />
+
+</FrameLayout>""",
+            """    <ImageView
+        android:id="@+id/lightbulb_on"
+        android:layout_width="@dimen/lighbulb_size"
+        android:layout_height="@dimen/lighbulb_size"
+        android:layout_gravity="center"
+        android:src="@drawable/ic_lightbulb_on"
+        android:alpha="0" />
+
+    <LinearLayout
+        android:id="@+id/controls_bar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="24dp"
+        android:orientation="horizontal"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:background="#66000000">
+        <CheckBox
+            android:id="@+id/toggle_second_flash"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/label_second_flash"
+            android:textColor="#FFFFFFFF"
+            android:textSize="14sp"
+            android:paddingRight="12dp"
+            android:visibility="gone" />
+        <CheckBox
+            android:id="@+id/toggle_high_brightness"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/label_high"
+            android:textColor="#FFFFFFFF"
+            android:textSize="14sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+</FrameLayout>""",
+            "torch_layout_controls_bar",
+        )
+
+    fd_java = os.path.join(torch_dir, "src", "net", "cactii", "flash2", "FlashDevice.java")
+    with open(fd_java, "r", encoding="utf-8") as f:
+        fd_txt = f.read()
+    if "mFlashDevice2" not in fd_txt:
+        replace_exact(
+            fd_java,
+            "import java.io.FileWriter;",
+            "import java.io.File;\nimport java.io.FileWriter;",
+            "torch_fd_import_file",
+        )
+        replace_exact(
+            fd_java,
+            """    private static String mFlashDevice;
+    private static String mFlashDeviceLuminosity;
+    private static String mFlashDeviceLuminosity2;""",
+            """    private static String mFlashDevice;
+    private static String mFlashDevice2;
+    private static String mFlashDeviceLuminosity;
+    private static String mFlashDeviceLuminosity2;
+    private static int mValueSecondOn;
+    private static int mValueSecondHigh;""",
+            "torch_fd_fields",
+        )
+        replace_exact(
+            fd_java,
+            "    private int mFlashMode = OFF;",
+            "    private int mFlashMode = OFF;\n    private int mSecondFlashMode = OFF;",
+            "torch_fd_second_mode_field",
+        )
+        replace_exact(
+            fd_java,
+            """        mFlashDevice = context.getResources().getString(R.string.flashDevice);
+        mFlashDeviceLuminosity = context.getResources().getString(R.string.flashDeviceLuminosity);
+        mFlashDeviceLuminosity2 = context.getResources().getString(R.string.flashDeviceLuminosity2);""",
+            """        mFlashDevice = context.getResources().getString(R.string.flashDevice);
+        mFlashDevice2 = context.getResources().getString(R.string.flashDevice2);
+        mFlashDeviceLuminosity = context.getResources().getString(R.string.flashDeviceLuminosity);
+        mFlashDeviceLuminosity2 = context.getResources().getString(R.string.flashDeviceLuminosity2);
+        mValueSecondOn = context.getResources().getInteger(R.integer.valueSecondOn);
+        mValueSecondHigh = context.getResources().getInteger(R.integer.valueSecondHigh);""",
+            "torch_fd_ctor_second",
+        )
+        old_setflash_head = """    public synchronized void setFlashMode(int mode) {
+        Log.d(MSG_TAG, "setFlashMode " + mode);
+
+        if (mFlashMode == mode) return;
+
+        try {
+            int value = mode;
+            switch (mode) {
+                case DEATH_RAY:
+                    if (mValueDeathRay >= 0) {
+                        value = mValueDeathRay;
+                    } else if (mValueHigh >= 0) {
+                        value = mValueHigh;
+                    } else {
+                        value = 0;
+                        Log.d(MSG_TAG,"Broken device configuration");
+                    }
+                    break;
+                case ON:
+                    if (mValueOn >= 0) {
+                        value = mValueOn;
+                    } else {
+                        value = 0;
+                        Log.d(MSG_TAG,"Broken device configuration");
+                    }
+                    break;
+            }
+            if (mUseCameraInterface) {
+                if (mCamera == null) {
+                    mCamera = initializeCamera();
+                }
+                if (value == OFF) {"""
+        new_setflash_head = """    public boolean hasSecondFlash() {
+        return !mUseCameraInterface && mFlashDevice2 != null && mFlashDevice2.length() > 0
+                && new File(mFlashDevice2).exists();
+    }
+
+    private static void writeSysfs(String path, int val) throws IOException {
+        FileWriter writer = null;
+        try {
+            writer = new FileWriter(path);
+            writer.write(String.valueOf(val));
+            writer.flush();
+        } finally {
+            if (writer != null) {
+                try {
+                    writer.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+    }
+
+    public synchronized void setFlashMode(int mode) {
+        setFlashModes(mode, mode == OFF ? OFF : mSecondFlashMode);
+    }
+
+    public synchronized void setFlashModes(int mode, int secondMode) {
+        if (!hasSecondFlash()) {
+            secondMode = OFF;
+        }
+        Log.d(MSG_TAG, "setFlashModes rear=" + mode + " second=" + secondMode);
+
+        if (mFlashMode == mode && mSecondFlashMode == secondMode) return;
+
+        try {
+            int value = mode;
+            switch (mode) {
+                case DEATH_RAY:
+                    if (mValueDeathRay >= 0) {
+                        value = mValueDeathRay;
+                    } else if (mValueHigh >= 0) {
+                        value = mValueHigh;
+                    } else {
+                        value = 0;
+                        Log.d(MSG_TAG,"Broken device configuration");
+                    }
+                    break;
+                case HIGH:
+                    if (mValueHigh >= 0) {
+                        value = mValueHigh;
+                    } else {
+                        value = 0;
+                        Log.d(MSG_TAG,"Broken device configuration");
+                    }
+                    break;
+                case ON:
+                    if (mValueOn >= 0) {
+                        value = mValueOn;
+                    } else {
+                        value = 0;
+                        Log.d(MSG_TAG,"Broken device configuration");
+                    }
+                    break;
+                case OFF:
+                    value = mValueOff;
+                    break;
+            }
+            if (mUseCameraInterface) {
+                if (mCamera == null) {
+                    mCamera = initializeCamera();
+                }
+                if (mode == OFF) {"""
+        replace_exact(fd_java, old_setflash_head, new_setflash_head, "torch_fd_setflashmodes_head")
+        replace_exact(
+            fd_java,
+            """                    if (mode != OFF) {
+                        onStartTorch(-1);
+                    }
+
+                    // Devices with just a sysfs toggle
+                    if (mFlashDeviceWriter == null) {
+                        mFlashDeviceWriter = new FileWriter(mFlashDevice);
+                    }
+                    // Write to sysfs only if not already on
+                    if (mode != mFlashMode) {
+                        mFlashDeviceWriter.write(String.valueOf(value));
+                        mFlashDeviceWriter.flush();
+                        if (mode != OFF && !mWakeLock.isHeld()) {
+                            mWakeLock.acquire();
+                        }
+                    }
+                    if (mode == OFF) {
+                        mFlashDeviceWriter.close();
+                        mFlashDeviceWriter = null;
+                        if (mWakeLock.isHeld()) {
+                            mWakeLock.release();
+                        }
+                    }
+                }
+            }
+            mFlashMode = mode;
+        } catch (IOException e) {
+            if (mWakeLock.isHeld()) {
+                mWakeLock.release();
+            }
+            throw new InitializationException("Can't open flash device", e);
+        } finally {
+            if (mode == OFF) {
+                onStopTorch();
+            }
+        }""",
+            """                    if (mode != OFF || secondMode != OFF) {
+                        onStartTorch(-1);
+                    }
+
+                    if (mode != mFlashMode) {
+                        writeSysfs(mFlashDevice, value);
+                    }
+                    if (secondMode != mSecondFlashMode && hasSecondFlash()) {
+                        int secondValue = (secondMode == OFF)
+                                ? mValueOff
+                                : ((secondMode == DEATH_RAY || secondMode == HIGH)
+                                        ? mValueSecondHigh : mValueSecondOn);
+                        writeSysfs(mFlashDevice2, secondValue);
+                    }
+                    if (mode != OFF || secondMode != OFF) {
+                        if (!mWakeLock.isHeld()) {
+                            mWakeLock.acquire();
+                        }
+                    } else {
+                        if (mWakeLock.isHeld()) {
+                            mWakeLock.release();
+                        }
+                    }
+                }
+            }
+            mFlashMode = mode;
+            mSecondFlashMode = secondMode;
+        } catch (IOException e) {
+            if (mWakeLock.isHeld()) {
+                mWakeLock.release();
+            }
+            throw new InitializationException("Can't open flash device", e);
+        } finally {
+            if (mode == OFF && secondMode == OFF) {
+                onStopTorch();
+            }
+        }""",
+            "torch_fd_setflashmodes_tail",
+        )
+
+    ts_java = os.path.join(torch_dir, "src", "net", "cactii", "flash2", "TorchService.java")
+    with open(ts_java, "r", encoding="utf-8") as f:
+        ts_txt = f.read()
+    if "mSecondMode" not in ts_txt:
+        replace_exact(
+            ts_java,
+            """    private int mFlashMode;
+    private FlashDevice mFlashDevice;""",
+            """    private int mFlashMode;
+    private int mSecondMode;
+    private FlashDevice mFlashDevice;""",
+            "torch_ts_field",
+        )
+        replace_exact(
+            ts_java,
+            """        mFlashMode = intent.getBooleanExtra("bright", false)
+                ? FlashDevice.DEATH_RAY : FlashDevice.ON;
+        if (mUseCameraInterface) {
+            // Devices with camera interface don't need constant refresh, so don't do
+            // it in order to avoid the refresh from interfering with the synchronous
+            // torch shutdown when starting the camera app
+            setFlashModeOrStop();
+        } else {
+            mHandler.sendEmptyMessage(MSG_UPDATE_FLASH);
+        }
+
+        startForeground(getString(R.string.app_name).hashCode(), getNotification());
+        updateState(true);""",
+            """        boolean rearOn = intent.getBooleanExtra("rear", true);
+        boolean secondOn = intent.getBooleanExtra("second", false);
+        if (!rearOn && !secondOn) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        int activeMode = intent.getBooleanExtra("bright", false)
+                ? FlashDevice.DEATH_RAY : FlashDevice.ON;
+        mFlashMode = rearOn ? activeMode : FlashDevice.OFF;
+        mSecondMode = secondOn ? activeMode : FlashDevice.OFF;
+        if (mUseCameraInterface) {
+            // Devices with camera interface don't need constant refresh, so don't do
+            // it in order to avoid the refresh from interfering with the synchronous
+            // torch shutdown when starting the camera app
+            setFlashModeOrStop();
+        } else {
+            mHandler.removeMessages(MSG_UPDATE_FLASH);
+            mHandler.sendEmptyMessage(MSG_UPDATE_FLASH);
+        }
+
+        startForeground(getString(R.string.app_name).hashCode(), getNotification());
+        updateState(rearOn, secondOn);""",
+            "torch_ts_onstart",
+        )
+        replace_exact(
+            ts_java,
+            """        FlashDevice.instance(this).setFlashMode(FlashDevice.OFF);
+        updateState(false);""",
+            """        FlashDevice.instance(this).setFlashModes(FlashDevice.OFF, FlashDevice.OFF);
+        updateState(false, false);""",
+            "torch_ts_ondestroy",
+        )
+        replace_exact(
+            ts_java,
+            """    private void setFlashModeOrStop() {
+        try {
+            mFlashDevice.setFlashMode(mFlashMode);
+        } catch (FlashDevice.InitializationException e) {
+            Log.w(MSG_TAG, "Could not set flash mode " + mFlashMode, e);
+            stopSelf();
+        }
+    }
+
+    private void updateState(boolean on) {
+        Intent intent = new Intent(TorchSwitch.TORCH_STATE_CHANGED);
+        intent.putExtra("state", on ? 1 : 0);
+        sendStickyBroadcast(intent);
+    }""",
+            """    private void setFlashModeOrStop() {
+        try {
+            mFlashDevice.setFlashModes(mFlashMode, mSecondMode);
+        } catch (FlashDevice.InitializationException e) {
+            Log.w(MSG_TAG, "Could not set flash mode " + mFlashMode + "/" + mSecondMode, e);
+            stopSelf();
+        }
+    }
+
+    private void updateState(boolean rearOn, boolean secondOn) {
+        Intent intent = new Intent(TorchSwitch.TORCH_STATE_CHANGED);
+        intent.putExtra("state", (rearOn || secondOn) ? 1 : 0);
+        intent.putExtra("rear_state", rearOn ? 1 : 0);
+        intent.putExtra("second_state", secondOn ? 1 : 0);
+        sendStickyBroadcast(intent);
+    }""",
+            "torch_ts_helpers",
+        )
+
+    ma_java = os.path.join(torch_dir, "src", "net", "cactii", "flash2", "MainActivity.java")
+    with open(ma_java, "r", encoding="utf-8") as f:
+        ma_txt = f.read()
+    if "mSecondCheck" not in ma_txt:
+        replace_exact(
+            ma_java,
+            "import android.widget.ImageView;",
+            "import android.widget.CheckBox;\nimport android.widget.CompoundButton;\nimport android.widget.ImageView;",
+            "torch_ma_imports",
+        )
+        replace_exact(
+            ma_java,
+            """    private boolean mBright;
+    private boolean mTorchOn;
+
+    // Preferences
+    private SharedPreferences mPrefs;
+
+    private boolean mHasBrightSetting = false;
+
+    private float mFullScreenScale;
+
+    private ImageView mLightbulb, mLightbulbOn;
+    private ImageView mBackgroundShape;
+
+    private final BroadcastReceiver mStateReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (intent.getAction().equals(TorchSwitch.TORCH_STATE_CHANGED)) {
+                mTorchOn = intent.getIntExtra("state", 0) != 0;
+                if (mTorchOn) {
+                    onFlashOn();
+                } else {
+                    onFlashOff();
+                }
+            }
+        }
+    };""",
+            """    private boolean mBright;
+    private boolean mTorchOn;
+    private boolean mSecondOn;
+
+    // Preferences
+    private SharedPreferences mPrefs;
+
+    private boolean mHasBrightSetting = false;
+    private boolean mHasSecondFlash = false;
+    private boolean mUpdatingChecks = false;
+
+    private float mFullScreenScale;
+
+    private ImageView mLightbulb, mLightbulbOn;
+    private ImageView mBackgroundShape;
+    private CheckBox mSecondCheck, mBrightCheck;
+
+    private final BroadcastReceiver mStateReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (intent.getAction().equals(TorchSwitch.TORCH_STATE_CHANGED)) {
+                boolean anyOn = intent.getIntExtra("state", 0) != 0;
+                mTorchOn = intent.getIntExtra("rear_state", anyOn ? 1 : 0) != 0;
+                mSecondOn = intent.getIntExtra("second_state", 0) != 0;
+                if (mTorchOn) {
+                    onFlashOn();
+                } else {
+                    onFlashOff();
+                }
+                syncControls();
+            }
+        }
+    };""",
+            "torch_ma_fields",
+        )
+        replace_exact(
+            ma_java,
+            """        mBackgroundShape = (ImageView) findViewById(R.id.bg);
+        mLightbulb = (ImageView) findViewById(R.id.lightbulb);
+        mLightbulbOn = (ImageView) findViewById(R.id.lightbulb_on);
+
+        mTorchOn = false;
+
+        mWidgetProvider = TorchWidgetProvider.getInstance();
+
+        // Preferences
+        mPrefs = PreferenceManager.getDefaultSharedPreferences(this);
+        mBright = mPrefs.getBoolean("bright", false);
+
+        mHasBrightSetting = getResources().getBoolean(R.bool.hasHighBrightness) &&
+                !getResources().getBoolean(R.bool.useCameraInterface);
+
+        mLightbulb.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent intent = new Intent(TorchSwitch.TOGGLE_FLASHLIGHT);
+                intent.putExtra("bright", mBright);
+                intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
+                sendBroadcast(intent);
+            }
+        });
+    }""",
+            """        mBackgroundShape = (ImageView) findViewById(R.id.bg);
+        mLightbulb = (ImageView) findViewById(R.id.lightbulb);
+        mLightbulbOn = (ImageView) findViewById(R.id.lightbulb_on);
+        mSecondCheck = (CheckBox) findViewById(R.id.toggle_second_flash);
+        mBrightCheck = (CheckBox) findViewById(R.id.toggle_high_brightness);
+        View controlsBar = findViewById(R.id.controls_bar);
+
+        mTorchOn = false;
+        mSecondOn = false;
+
+        mWidgetProvider = TorchWidgetProvider.getInstance();
+
+        // Preferences
+        mPrefs = PreferenceManager.getDefaultSharedPreferences(this);
+        mBright = mPrefs.getBoolean("bright", false);
+
+        mHasBrightSetting = getResources().getBoolean(R.bool.hasHighBrightness) &&
+                !getResources().getBoolean(R.bool.useCameraInterface);
+        mHasSecondFlash = FlashDevice.instance(this).hasSecondFlash();
+
+        if (mHasSecondFlash && mSecondCheck != null) {
+            mSecondCheck.setVisibility(View.VISIBLE);
+            mSecondCheck.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    if (mUpdatingChecks) return;
+                    applyFlashState(mTorchOn, isChecked, mBright);
+                }
+            });
+        }
+
+        if (mHasBrightSetting && mBrightCheck != null) {
+            mBrightCheck.setVisibility(View.VISIBLE);
+            mBrightCheck.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    if (mUpdatingChecks) return;
+                    setHighBrightness(isChecked);
+                }
+            });
+        }
+
+        if (controlsBar != null && !mHasSecondFlash && !mHasBrightSetting) {
+            controlsBar.setVisibility(View.GONE);
+        }
+
+        syncControls();
+
+        mLightbulb.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                applyFlashState(!mTorchOn, mSecondOn, mBright);
+            }
+        });
+    }
+
+    private void syncControls() {
+        mUpdatingChecks = true;
+        if (mBrightCheck != null) {
+            mBrightCheck.setChecked(mBright);
+        }
+        if (mSecondCheck != null) {
+            mSecondCheck.setChecked(mSecondOn);
+        }
+        mUpdatingChecks = false;
+        invalidateOptionsMenu();
+    }
+
+    private void applyFlashState(boolean rearOn, boolean secondOn, boolean bright) {
+        if (!mHasSecondFlash) {
+            secondOn = false;
+        }
+        Intent serviceIntent = new Intent(this, TorchService.class);
+        if (!rearOn && !secondOn) {
+            stopService(serviceIntent);
+        } else {
+            serviceIntent.putExtra("rear", rearOn);
+            serviceIntent.putExtra("second", secondOn);
+            serviceIntent.putExtra("bright", bright);
+            startService(serviceIntent);
+        }
+        mTorchOn = rearOn;
+        mSecondOn = secondOn;
+        if (mTorchOn) {
+            onFlashOn();
+        } else {
+            onFlashOff();
+        }
+        syncControls();
+    }
+
+    private void setHighBrightness(boolean enable) {
+        if (enable && !mPrefs.contains("bright")) {
+            mBright = false;
+            syncControls();
+            openBrightDialog();
+            return;
+        }
+        mBright = enable;
+        mPrefs.edit().putBoolean("bright", enable).commit();
+        syncControls();
+        if (mTorchOn || mSecondOn) {
+            applyFlashState(mTorchOn, mSecondOn, mBright);
+        }
+    }""",
+            "torch_ma_oncreate_helpers",
+        )
+        replace_exact(
+            ma_java,
+            """    @Override
+    public void onResume() {
+        updateWidget();
+        registerReceiver(mStateReceiver, new IntentFilter(TorchSwitch.TORCH_STATE_CHANGED));
+        super.onResume();
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.main, menu);
+
+        MenuItem brightness = menu.findItem(R.id.action_high_brightness);
+        if (mHasBrightSetting) {
+            brightness.setChecked(mBright);
+        } else {
+            brightness.setVisible(false);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem menuItem) {
+        if (menuItem.getItemId() == R.id.action_about) {
+            openAboutDialog();
+            return true;
+        } else if (menuItem.getItemId() == R.id.action_high_brightness) {
+            boolean isChecked = false;
+            menuItem.setChecked(isChecked = !menuItem.isChecked());
+            if (isChecked && !mPrefs.contains("bright")) {
+                // reverse reverse!
+                menuItem.setChecked(!isChecked);
+                openBrightDialog();
+            } else if (isChecked) {
+                mBright = true;
+                mPrefs.edit().putBoolean("bright", true).commit();
+            } else {
+                mBright = false;
+                mPrefs.edit().putBoolean("bright", false).commit();
+            }
+            return true;
+        }
+        return false;
+    }""",
+            """    @Override
+    public void onResume() {
+        updateWidget();
+        Intent sticky = registerReceiver(mStateReceiver, new IntentFilter(TorchSwitch.TORCH_STATE_CHANGED));
+        if (sticky != null) {
+            mStateReceiver.onReceive(this, sticky);
+        }
+        super.onResume();
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.main, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        MenuItem brightness = menu.findItem(R.id.action_high_brightness);
+        if (brightness != null) {
+            if (mHasBrightSetting) {
+                brightness.setVisible(true);
+                brightness.setChecked(mBright);
+            } else {
+                brightness.setVisible(false);
+            }
+        }
+        MenuItem secondItem = menu.findItem(R.id.action_second_flash);
+        if (secondItem != null) {
+            if (mHasSecondFlash) {
+                secondItem.setVisible(true);
+                secondItem.setChecked(mSecondOn);
+            } else {
+                secondItem.setVisible(false);
+            }
+        }
+        return super.onPrepareOptionsMenu(menu);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem menuItem) {
+        if (menuItem.getItemId() == R.id.action_about) {
+            openAboutDialog();
+            return true;
+        } else if (menuItem.getItemId() == R.id.action_high_brightness) {
+            setHighBrightness(!mBright);
+            return true;
+        } else if (menuItem.getItemId() == R.id.action_second_flash) {
+            applyFlashState(mTorchOn, !mSecondOn, mBright);
+            return true;
+        }
+        return false;
+    }""",
+            "torch_ma_menu",
+        )
+        replace_exact(
+            ma_java,
+            """                .setNegativeButton(R.string.brightwarn_negative, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int whichButton) {
+                    }
+                })
+                .setPositiveButton(R.string.brightwarn_accept, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int whichButton) {
+                        mBright = true;
+                        mPrefs.edit().putBoolean("bright", true).commit();
+                    }
+                })""",
+            """                .setNegativeButton(R.string.brightwarn_negative, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int whichButton) {
+                        mBright = false;
+                        syncControls();
+                    }
+                })
+                .setPositiveButton(R.string.brightwarn_accept, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int whichButton) {
+                        mBright = true;
+                        mPrefs.edit().putBoolean("bright", true).commit();
+                        syncControls();
+                        if (mTorchOn || mSecondOn) {
+                            applyFlashState(mTorchOn, mSecondOn, true);
+                        }
+                    }
+                })""",
+            "torch_ma_bright_dialog",
+        )
+    print(f"Applied Torch high-brightness & second-flash patches cleanly in {torch_dir}")
+
 
 if __name__ == "__main__":
     main()

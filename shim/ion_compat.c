@@ -84,9 +84,12 @@ int ion_map(int fd, ion_user_handle_t handle, size_t length, int prot, int flags
     data.fd = -1;
     int ret = ioctl(fd, (int)ION_IOC_MAP, &data);
     if (ret < 0) return ret;
-    *map_fd = data.fd;
     void *p = mmap((void *)0, length, prot, flags, data.fd, offset);
-    if (p == MAP_FAILED) return -1;
+    if (p == MAP_FAILED) {
+        if (data.fd >= 0) close(data.fd);
+        return -1;
+    }
+    *map_fd = data.fd;
     *ptr = (unsigned char *)p;
     return 0;
 }

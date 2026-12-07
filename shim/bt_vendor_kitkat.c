@@ -97,7 +97,7 @@ static int wrap_init(const void *p_cb, unsigned char *local_bdaddr) {
 
 static int wrap_op(bt_vendor_opcode_t opcode, void *param) {
     if (!g_mtk_if) return -1;
-    if (opcode == BT_VND_OP_SET_AUDIO_STATE) return 0;
+    if ((int)opcode == 8) return g_mtk_if->op(BT_VND_OP_EPILOG, param);
     return g_mtk_if->op(opcode, param);
 }
 

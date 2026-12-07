@@ -107,6 +107,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
     dalvik.vm.heapsize=256m \
     dalvik.vm.heaptargetutilization=0.75 \
     dalvik.vm.heapminfree=2m \
-    dalvik.vm.heapmaxfree=8m
+    dalvik.vm.heapmaxfree=8m \
+    persist.sys.strictmode.disable=true
 
 PRODUCT_TAGS += dalvik.gc.type-precise
