@@ -11,13 +11,14 @@ This repository requires no phone dump to build: all verified proprietary blobs,
 | Boot, UI, Storage, USB | Working | Cold boot to `sys.boot_completed=1`, internal FUSE + microSD (`sdcard1`), `mtp,adb`, `512 MB` ZRAM, root ADB |
 | Graphics & Display | Working | Mali-T720 MP2 (`EGL 1.4`, `OpenGL ES 3.1`), stock MediaTek HWC 1.4 via KitKat 1.3 wrapper (`hwcomposer.mt6735.so`), zero-copy `HWC` overlays at `59.89 fps` VSYNC |
 | Audio & Microphone | Working | Stock proprietary `audio.primary.mt6737t.so` via KitKat 2.0-to-3.0 wrapper (`audio.primary.mt6735.so`), zero-underrun playback and live mic capture |
-| Wi-Fi & Wi-Fi Direct | Working | `/efs` factory MAC (no `NVRAM WARNING`), 2.4 GHz and 5 GHz `nl80211` station, `p2p0`, `hostapd` |
+| Wi-Fi & Wi-Fi Direct | Working | `/efs` factory MAC (no `NVRAM WARNING`), 2.4 GHz and 5 GHz `nl80211` station, `p2p0`, `hostapd`, WoWLAN `ANY` + `SETSUSPENDMODE` / ARP offload deep sleep |
 | Bluetooth | Working | `com.android.bluetooth`, `/dev/stpbt`, `libbt-vendor.so` KitKat callback bridge, active discovery |
 | GPS & Sensors | Working | `mnld`, `mtk_agpsd`, `gps.default.so` NMEA via `LocationManager`, `BMA254` accelerometer, `STK3013` proximity |
-| Hardware Video | Working | Stock MTK OMX (`OMX.MTK.VIDEO.DECODER.AVC`, `OMX.MTK.VIDEO.ENCODER.AVC`, `libstagefrighthw.so`) with FFmpeg software fallback |
+| Hardware Video | Working | Stock MTK OMX (`OMX.MTK.VIDEO.ENCODER.AVC`, `libstagefrighthw.so`), FFmpeg H.264/VP9 multi-threaded software decoders, clean `OMXNodeInstance` teardown |
 | Telephony / Dual-SIM | Working | Stabilized `md1img` (`/protect_f`, `/protect_s`, `/nvdata`), `libsec-ril.so` + `libsec-ril-dsds.so`, `SamsungQualcommRIL` DSDS (VoLTE requires Android 5.0+ IMS framework) |
 | Hardware Buttons | Working | Device overlay tailored to `SM-G532G` (Power, Home, Back, Recents, Volume; hides unsupported Backlight, Menu, and Search) |
-| Camera & Flashlight | WIP | Kernel camera/torch nodes present; MT6737T camera HAL and Torch app wiring pending |
+| Camera & Flashlight | Working | Rear 8 MP / front 5 MP JPEG and 720p H.264/AAC MP4 (`camera.mt6735.so` wrapper over `camera.mt6737t.so`); dual rear/front `Torch` with high-brightness and Quick Settings tile |
+| FM Radio & DRM | Working | Rootless `SpiritF` (`fm.a2d.sf`) with wired headset and speaker routing, plus Widevine L3 (`libwvdrmengine.so`) and ClearKey DRM |
 
 ## Downloads (Releases)
 
@@ -127,8 +128,8 @@ python3 tools/boot_trampoline/rebuild_pgpt_651gb.py \
 * `rootdir/`: Verified `fstab.mt6735` (including `/efs` and `/nvdata` mounts), `init.mt6735.rc`, and `ueventd.mt6735.rc`.
 * `configs/` and `keylayout/`: Graphics (`egl.cfg`), audio/media (`audio_policy.conf`, `media_codecs.xml`), Wi-Fi (`configs/wifi/`), AGPS (`agps_profiles_conf2.xml`), permission XMLs, and key layouts.
 * `proprietary/` and `proprietary-files.txt`: KitKat-patched Mali-T720, WCN firmware, NVRAM, Bluetooth, GPS, and sensor blobs with `proprietary-blobs.mk`.
-* `shim/`: Pure-C KitKat Bionic shim (`libshim_kitkat.so`), Bluetooth vendor callback adapter (`libbt-vendor.so`), `60 fps` HWC (`hwcomposer.mt6735.so`), backlight HAL (`lights.mt6735.so`), TinyALSA audio HAL (`audio_mt6735.c`), power/stub HALs, and `prebuilt-shims.mk`.
-* `wifi/lib_driver_cmd_mt66xx/`: `nl80211` driver command library for `wpa_supplicant` and `hostapd`.
-* `patches/`: Tree patcher (`apply_cm11_patches.py`) for HWUI, Wi-Fi `WIFI_DRIVER_STATE_CTRL_PARAM`, GPS init property permissions, and `external/ffmpeg`.
+* `shim/`: Pure-C KitKat Bionic shim (`libshim_kitkat.so`), Bluetooth vendor callback adapter (`libbt-vendor.so`), MediaTek HWC/Audio/Camera KitKat wrappers (`hwcomposer.mt6735.so`, `audio.primary.mt6735.so`, `camera.mt6735.so`), backlight/power/ION/stub HALs, and `prebuilt-shims.mk`.
+* `wifi/lib_driver_cmd_mt66xx/`: `nl80211` driver command library for `wpa_supplicant` and `hostapd` (WoWLAN `ANY`, `SETSUSPENDMODE` forwarding, and signed WEXT RSSI parsing).
+* `patches/`: Tree patcher (`apply_cm11_patches.py`) for HWUI, Wi-Fi `WIFI_DRIVER_STATE_CTRL_PARAM`, GPS init property permissions, `OMXNodeInstance` free-ordering fix, `mkbootimg` `SEANDROIDENFORCE`, dual-flash `Torch`, and `external/ffmpeg`.
 * `tools/`: Self-contained shim builder (`build_shims.sh`), ELF patchers (`patch_mali_all.py`, `alias_ndk_libcpp.py`), and `boot_trampoline/` (`trampoline_init.c`, `dual_init.c`, `build_dual_images.py`, `rebuild_pgpt_651gb.py`).
 * `.github/workflows/`: Unified `build-cm11.yml` OTA pipeline and fast `build-shim.yml` shim verification workflow.

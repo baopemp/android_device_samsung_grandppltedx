@@ -15,6 +15,15 @@
 #define LINUX_REBOOT_MAGIC2 672274793
 #define LINUX_REBOOT_CMD_RESTART2 0xA1B2C3D4
 
+extern int __real_madvise(void *addr, size_t length, int advice);
+
+int __wrap_madvise(void *addr, size_t length, int advice) {
+    if (advice == 18) {
+        return 0;
+    }
+    return __real_madvise(addr, length, advice);
+}
+
 static const char kMagic[16] = "CM11_BOOT_ONCE!";
 
 static uint32_t parse_hex8(const char *s) {

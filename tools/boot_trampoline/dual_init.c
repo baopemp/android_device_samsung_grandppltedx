@@ -9,6 +9,15 @@
 #include <unistd.h>
 #include <zlib.h>
 
+extern int __real_madvise(void *addr, size_t length, int advice);
+
+int __wrap_madvise(void *addr, size_t length, int advice) {
+    if (advice == 18) {
+        return 0;
+    }
+    return __real_madvise(addr, length, advice);
+}
+
 static const char kMagic[16] = "CM11_BOOT_ONCE!";
 static const char kChargerMagic[16] = "CM11_CHARGER!!!";
 

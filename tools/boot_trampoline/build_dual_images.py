@@ -25,7 +25,7 @@ def find_tool(ndk_bin, base_name):
 
 
 def compile_bin(clang, strip_bin, src, out, extra_flags):
-    cmd = [clang, "-static", "-O3", "-Wall", "-Wextra", src, "-o", out] + extra_flags
+    cmd = [clang, "-static", "-O3", "-Wall", "-Wextra", "-Wl,--wrap=madvise", src, "-o", out] + extra_flags
     subprocess.check_call(cmd)
     subprocess.check_call([strip_bin, out])
     print(f"Built {out}: {os.path.getsize(out)} bytes")
