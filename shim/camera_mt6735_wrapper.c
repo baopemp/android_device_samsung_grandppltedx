@@ -141,6 +141,7 @@ typedef struct cam_wrapper_dev {
     int rec_h;
     int rec_fmt;
     volatile int active;
+    volatile int stop_guard;
 } cam_wrapper_dev_t;
 
 typedef struct notify_item {
@@ -213,7 +214,7 @@ static void wrap_notify_cb(int32_t msg_type, int32_t ext1, int32_t ext2, void *u
 static void wrap_data_cb(int32_t msg_type, const void *data, unsigned int index, void *metadata, void *user) {
     cam_wrapper_dev_t *w = g_active_dev;
     if (msg_type == (int32_t)0x80000000) return;
-    if (w && w->active && w->orig_data) {
+    if (w && w->active && !w->stop_guard && w->orig_data) {
         w->orig_data(msg_type, data, index, metadata, user);
     }
 }
@@ -341,8 +342,8 @@ static void swap_rec_uv_inplace(cam_wrapper_dev_t *w, const camera_memory_v1_t *
 
 static void wrap_data_cb_ts(int64_t timestamp, int32_t msg_type, const void *data, unsigned int index, void *user) {
     cam_wrapper_dev_t *w = g_active_dev;
-    if (w && w->active && w->orig_data_ts) {
-        if (msg_type == 0x10 && data) {
+    if (w && w->active && !w->stop_guard && w->orig_data_ts) {
+        if ((msg_type == 0x20 || msg_type == 0x10) && data) {
             swap_rec_uv_inplace(w, (const camera_memory_v1_t *)data, index);
         }
         w->orig_data_ts(timestamp, msg_type, data, index, user);
@@ -414,6 +415,7 @@ static void w_set_callbacks(camera_device_t *dev, void *notify_cb, void *data_cb
         w->orig_data_ts = (data_cb_ts_t)data_cb_timestamp;
         w->orig_get_memory = (get_memory_cb_t)get_memory;
         w->orig_user = user;
+        w->stop_guard = 0;
         w->active = 1;
         g_active_dev = w;
         pthread_mutex_unlock(&g_nq_lock);
@@ -447,14 +449,26 @@ static int w_msg_type_enabled(camera_device_t *dev, int32_t msg_type) {
 
 static int w_start_preview(camera_device_t *dev) {
     cam_wrapper_dev_t *w = (cam_wrapper_dev_t *)dev;
+    if (w) {
+        w->stop_guard = 0;
+        __sync_synchronize();
+    }
     return (w && w->real && w->real->ops && w->real->ops->start_preview)
         ? w->real->ops->start_preview(w->real) : -22;
 }
 
 static void w_stop_preview(camera_device_t *dev) {
     cam_wrapper_dev_t *w = (cam_wrapper_dev_t *)dev;
+    if (w) {
+        w->stop_guard = 1;
+        __sync_synchronize();
+    }
     if (w && w->real && w->real->ops && w->real->ops->stop_preview) {
         w->real->ops->stop_preview(w->real);
+    }
+    if (w) {
+        w->stop_guard = 0;
+        __sync_synchronize();
     }
 }
 
@@ -478,14 +492,26 @@ static int w_store_meta_data_in_buffers(camera_device_t *dev, int enable) {
 
 static int w_start_recording(camera_device_t *dev) {
     cam_wrapper_dev_t *w = (cam_wrapper_dev_t *)dev;
+    if (w) {
+        w->stop_guard = 0;
+        __sync_synchronize();
+    }
     return (w && w->real && w->real->ops && w->real->ops->start_recording)
         ? w->real->ops->start_recording(w->real) : -22;
 }
 
 static void w_stop_recording(camera_device_t *dev) {
     cam_wrapper_dev_t *w = (cam_wrapper_dev_t *)dev;
+    if (w) {
+        w->stop_guard = 1;
+        __sync_synchronize();
+    }
     if (w && w->real && w->real->ops && w->real->ops->stop_recording) {
         w->real->ops->stop_recording(w->real);
+    }
+    if (w) {
+        w->stop_guard = 0;
+        __sync_synchronize();
     }
 }
 
@@ -516,14 +542,27 @@ static int w_cancel_auto_focus(camera_device_t *dev) {
 
 static int w_take_picture(camera_device_t *dev) {
     cam_wrapper_dev_t *w = (cam_wrapper_dev_t *)dev;
+    if (w) {
+        w->stop_guard = 0;
+        __sync_synchronize();
+    }
     return (w && w->real && w->real->ops && w->real->ops->take_picture)
         ? w->real->ops->take_picture(w->real) : -22;
 }
 
 static int w_cancel_picture(camera_device_t *dev) {
     cam_wrapper_dev_t *w = (cam_wrapper_dev_t *)dev;
-    return (w && w->real && w->real->ops && w->real->ops->cancel_picture)
+    if (w) {
+        w->stop_guard = 1;
+        __sync_synchronize();
+    }
+    int r = (w && w->real && w->real->ops && w->real->ops->cancel_picture)
         ? w->real->ops->cancel_picture(w->real) : -22;
+    if (w) {
+        w->stop_guard = 0;
+        __sync_synchronize();
+    }
+    return r;
 }
 
 static int w_set_parameters(camera_device_t *dev, const char *parms) {
@@ -557,7 +596,11 @@ static int w_send_command(camera_device_t *dev, int32_t cmd, int32_t arg1, int32
 static void w_release(camera_device_t *dev) {
     cam_wrapper_dev_t *w = (cam_wrapper_dev_t *)dev;
     pthread_mutex_lock(&g_nq_lock);
-    if (w) w->active = 0;
+    if (w) {
+        w->stop_guard = 1;
+        w->active = 0;
+        __sync_synchronize();
+    }
     pthread_mutex_unlock(&g_nq_lock);
     if (w && w->real && w->real->ops && w->real->ops->release) {
         w->real->ops->release(w->real);

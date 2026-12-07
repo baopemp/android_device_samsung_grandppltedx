@@ -395,6 +395,60 @@ include $(BUILD_PREBUILT)
             replace_exact(mkbootimg_c, old_close, new_close, "mkbootimg_seandroidenforce")
             print(f"Patched SEANDROIDENFORCE trailer in {mkbootimg_c}")
 
+    omx_node_cpp = os.path.join(
+        cm11_root,
+        "frameworks", "av", "media", "libstagefright", "omx", "OMXNodeInstance.cpp",
+    )
+    if os.path.isfile(omx_node_cpp):
+        with open(omx_node_cpp, "r", encoding="utf-8") as f:
+            omx_txt = f.read()
+        old_freenode = """#ifndef SKIP_CVE_2017_13154
+    Mutex::Autolock _l(mLock);
+#endif
+
+    ALOGV("calling destroyComponentInstance");
+    OMX_ERRORTYPE err = master->destroyComponentInstance(
+            static_cast<OMX_COMPONENTTYPE *>(mHandle));
+    ALOGV("destroyComponentInstance returned err %d", err);
+
+    mHandle = NULL;
+
+    if (err != OMX_ErrorNone) {
+        ALOGE("FreeHandle FAILED with error 0x%08x.", err);
+    }
+
+    mOwner->invalidateNodeID(mNodeID);
+    mNodeID = NULL;
+
+    ALOGV("OMXNodeInstance going away.");
+    delete this;"""
+        new_freenode = """    OMX_ERRORTYPE err;
+    {
+#ifndef SKIP_CVE_2017_13154
+        Mutex::Autolock _l(mLock);
+#endif
+
+        ALOGV("calling destroyComponentInstance");
+        err = master->destroyComponentInstance(
+                static_cast<OMX_COMPONENTTYPE *>(mHandle));
+        ALOGV("destroyComponentInstance returned err %d", err);
+
+        mHandle = NULL;
+
+        if (err != OMX_ErrorNone) {
+            ALOGE("FreeHandle FAILED with error 0x%08x.", err);
+        }
+
+        mOwner->invalidateNodeID(mNodeID);
+        mNodeID = NULL;
+    }
+
+    ALOGV("OMXNodeInstance going away.");
+    delete this;"""
+        if old_freenode in omx_txt:
+            replace_exact(omx_node_cpp, old_freenode, new_freenode, "omx_freenode_unlock_before_delete")
+            print(f"Patched OMXNodeInstance::freeNode unlock-before-delete in {omx_node_cpp}")
+
 
 if __name__ == "__main__":
     main()
