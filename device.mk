@@ -40,6 +40,7 @@ PRODUCT_PACKAGES += \
     audio.usb.default \
     audio.r_submix.default \
     libcurl \
+    libxml2 \
     libhardware_legacy \
     libstagefright_soft_ffmpegvdec \
     wpa_supplicant \
