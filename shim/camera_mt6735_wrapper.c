@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 extern int __android_log_print(int prio, const char *tag, const char *fmt, ...);
 
@@ -118,6 +119,14 @@ struct camera_device {
 typedef void (*notify_cb_t)(int32_t msg_type, int32_t ext1, int32_t ext2, void *user);
 typedef void (*data_cb_t)(int32_t msg_type, const void *data, unsigned int index, void *metadata, void *user);
 typedef void (*data_cb_ts_t)(int64_t timestamp, int32_t msg_type, const void *data, unsigned int index, void *user);
+typedef void *(*get_memory_cb_t)(int fd, size_t buf_size, unsigned int num_bufs, void *user);
+
+typedef struct camera_memory_v1 {
+    void *data;
+    size_t size;
+    void *handle;
+    void (*release)(struct camera_memory_v1 *mem);
+} camera_memory_v1_t;
 
 typedef struct cam_wrapper_dev {
     camera_device_t device;
@@ -126,7 +135,11 @@ typedef struct cam_wrapper_dev {
     notify_cb_t orig_notify;
     data_cb_t orig_data;
     data_cb_ts_t orig_data_ts;
+    get_memory_cb_t orig_get_memory;
     void *orig_user;
+    int rec_w;
+    int rec_h;
+    int rec_fmt;
     volatile int active;
 } cam_wrapper_dev_t;
 
@@ -205,9 +218,133 @@ static void wrap_data_cb(int32_t msg_type, const void *data, unsigned int index,
     }
 }
 
+#define MEM_MAP_SIZE 64
+typedef struct mem_map_entry {
+    const void *mem;
+    size_t buf_size;
+    unsigned int num_bufs;
+} mem_map_entry_t;
+
+static pthread_mutex_t g_mem_lock = PTHREAD_MUTEX_INITIALIZER;
+static mem_map_entry_t g_mem_map[MEM_MAP_SIZE];
+static int g_mem_map_pos = 0;
+
+static void *wrap_get_memory(int fd, size_t buf_size, unsigned int num_bufs, void *user) {
+    cam_wrapper_dev_t *w = g_active_dev;
+    if (!w || !w->orig_get_memory) return NULL;
+    void *mem = w->orig_get_memory(fd, buf_size, num_bufs, user);
+    if (mem) {
+        pthread_mutex_lock(&g_mem_lock);
+        int idx = g_mem_map_pos;
+        g_mem_map_pos = (g_mem_map_pos + 1) % MEM_MAP_SIZE;
+        g_mem_map[idx].mem = mem;
+        g_mem_map[idx].buf_size = buf_size;
+        g_mem_map[idx].num_bufs = num_bufs;
+        pthread_mutex_unlock(&g_mem_lock);
+    }
+    return mem;
+}
+
+static void parse_rec_params(cam_wrapper_dev_t *w, const char *p) {
+    if (!w || !p) return;
+    const char *fmt = strstr(p, "video-frame-format=");
+    if (fmt) {
+        fmt += 19;
+        if (strncmp(fmt, "yuv420sp", 8) == 0) {
+            w->rec_fmt = 2;
+        } else if (strncmp(fmt, "yuv420p", 7) == 0) {
+            w->rec_fmt = 1;
+        }
+    }
+    const char *sz = strstr(p, "video-size=");
+    if (sz) {
+        sz += 11;
+        int vw = 0, vh = 0;
+        while (*sz >= '0' && *sz <= '9') {
+            vw = vw * 10 + (*sz - '0');
+            sz++;
+        }
+        if (*sz == 'x' || *sz == 'X') {
+            sz++;
+            while (*sz >= '0' && *sz <= '9') {
+                vh = vh * 10 + (*sz - '0');
+                sz++;
+            }
+        }
+        if (vw >= 128 && vw <= 3840 && vh >= 96 && vh <= 2160) {
+            w->rec_w = vw;
+            w->rec_h = vh;
+        }
+    }
+}
+
+static void swap_rec_uv_inplace(cam_wrapper_dev_t *w, const camera_memory_v1_t *cm, unsigned int index) {
+    if (!w || !cm || !cm->data) return;
+    int vw = w->rec_w;
+    int vh = w->rec_h;
+    int fmt = w->rec_fmt ? w->rec_fmt : 1;
+    if (vw <= 0 || vh <= 0) return;
+
+    size_t buf_size = 0;
+    unsigned int num_bufs = 0;
+    pthread_mutex_lock(&g_mem_lock);
+    for (int i = 0; i < MEM_MAP_SIZE; i++) {
+        if (g_mem_map[i].mem == (const void *)cm) {
+            buf_size = g_mem_map[i].buf_size;
+            num_bufs = g_mem_map[i].num_bufs;
+            break;
+        }
+    }
+    pthread_mutex_unlock(&g_mem_lock);
+
+    if (buf_size == 0 || num_bufs == 0) {
+        if (index != 0) return;
+        buf_size = cm->size;
+        num_bufs = 1;
+    }
+    if (index >= num_bufs) return;
+
+    size_t y_sz = (size_t)vw * (size_t)vh;
+    size_t tight_c_sz = ((size_t)vw / 2U) * ((size_t)vh / 2U);
+    if (buf_size < y_sz + 2U * tight_c_sz) return;
+
+    uint8_t *frame = (uint8_t *)cm->data + (size_t)index * buf_size;
+    if (fmt == 1) {
+        size_t c_stride = (((size_t)vw / 2U) + 15U) & ~15U;
+        size_t aligned_c_sz = c_stride * ((size_t)vh / 2U);
+        size_t c_sz = (y_sz + 2U * aligned_c_sz == buf_size) ? aligned_c_sz : tight_c_sz;
+        uint32_t *p1 = (uint32_t *)(frame + y_sz);
+        uint32_t *p2 = (uint32_t *)(frame + y_sz + c_sz);
+        size_t words = c_sz >> 2;
+        for (size_t i = 0; i < words; i++) {
+            uint32_t t = p1[i];
+            p1[i] = p2[i];
+            p2[i] = t;
+        }
+        uint8_t *b1 = (uint8_t *)(p1 + words);
+        uint8_t *b2 = (uint8_t *)(p2 + words);
+        for (size_t i = 0; i < (c_sz & 3U); i++) {
+            uint8_t t = b1[i];
+            b1[i] = b2[i];
+            b2[i] = t;
+        }
+    } else if (fmt == 2) {
+        size_t uv_sz = 2U * tight_c_sz;
+        uint32_t *p = (uint32_t *)(frame + y_sz);
+        size_t words = uv_sz >> 2;
+        for (size_t i = 0; i < words; i++) {
+            uint32_t v = p[i];
+            p[i] = ((v & 0x00FF00FFU) << 8) | ((v & 0xFF00FF00U) >> 8);
+        }
+    }
+}
+
 static void wrap_data_cb_ts(int64_t timestamp, int32_t msg_type, const void *data, unsigned int index, void *user) {
     cam_wrapper_dev_t *w = g_active_dev;
     if (w && w->active && w->orig_data_ts) {
+        if (msg_type == 0x10 && data) {
+            swap_rec_uv_inplace(w, (const camera_memory_v1_t *)data, index);
+        }
         w->orig_data_ts(timestamp, msg_type, data, index, user);
     }
 }
@@ -275,6 +412,7 @@ static void w_set_callbacks(camera_device_t *dev, void *notify_cb, void *data_cb
         w->orig_notify = (notify_cb_t)notify_cb;
         w->orig_data = (data_cb_t)data_cb;
         w->orig_data_ts = (data_cb_ts_t)data_cb_timestamp;
+        w->orig_get_memory = (get_memory_cb_t)get_memory;
         w->orig_user = user;
         w->active = 1;
         g_active_dev = w;
@@ -283,7 +421,7 @@ static void w_set_callbacks(camera_device_t *dev, void *notify_cb, void *data_cb
             notify_cb ? (void *)wrap_notify_cb : NULL,
             data_cb ? (void *)wrap_data_cb : NULL,
             data_cb_timestamp ? (void *)wrap_data_cb_ts : NULL,
-            get_memory, user);
+            get_memory ? (void *)wrap_get_memory : NULL, user);
     }
 }
 
@@ -390,14 +528,17 @@ static int w_cancel_picture(camera_device_t *dev) {
 
 static int w_set_parameters(camera_device_t *dev, const char *parms) {
     cam_wrapper_dev_t *w = (cam_wrapper_dev_t *)dev;
+    parse_rec_params(w, parms);
     return (w && w->real && w->real->ops && w->real->ops->set_parameters)
         ? w->real->ops->set_parameters(w->real, parms) : -22;
 }
 
 static char *w_get_parameters(camera_device_t *dev) {
     cam_wrapper_dev_t *w = (cam_wrapper_dev_t *)dev;
-    return (w && w->real && w->real->ops && w->real->ops->get_parameters)
+    char *p = (w && w->real && w->real->ops && w->real->ops->get_parameters)
         ? w->real->ops->get_parameters(w->real) : NULL;
+    parse_rec_params(w, p);
+    return p;
 }
 
 static void w_put_parameters(camera_device_t *dev, char *parms) {

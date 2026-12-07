@@ -164,7 +164,7 @@ def main():
 
     tramp_bin = os.path.join(args.out_dir, "trampoline_init")
     dual_bin = os.path.join(args.out_dir, "dual_init")
-    compile_bin(clang, strip_bin, os.path.join(src_dir, "trampoline_init.c"), tramp_bin, [])
+    compile_bin(clang, strip_bin, os.path.join(src_dir, "trampoline_init.c"), tramp_bin, ["-lz"])
     compile_bin(clang, strip_bin, os.path.join(src_dir, "dual_init.c"), dual_bin, ["-lz"])
 
     cm11_img = open(args.cm11_boot, "rb").read()
@@ -179,7 +179,22 @@ def main():
     roff_tw = psize_tw + ((ksize_tw + psize_tw - 1) // psize_tw) * psize_tw
     ramdisk_tw_raw = gzip.decompress(twrp_img[roff_tw : roff_tw + rsize_tw])
 
-    cm_gz = gzip.compress(parse_and_filter_cpio(ramdisk_cm_raw), compresslevel=9)
+    def transform_cm11(name, data):
+        if name == "init.mt6735.rc" and b"on charger" not in data:
+            marker = b"service charger /charger"
+            if marker in data:
+                chg_block = (
+                    b"on charger\n"
+                    b"    chmod 0666 /dev/graphics/fb0\n"
+                    b"    chmod 0666 /sys/class/leds/lcd-backlight/brightness\n"
+                    b"    write /sys/class/graphics/fb0/blank 0\n"
+                    b"    write /sys/class/leds/lcd-backlight/brightness 128\n"
+                    b"    class_start charger\n\n"
+                )
+                data = data.replace(marker, chg_block + marker, 1)
+        return data
+
+    cm_gz = gzip.compress(parse_and_filter_cpio(ramdisk_cm_raw, None, transform_cm11), compresslevel=9)
 
     def drop_twrp(name):
         if name in ("twres/fonts/DroidSansFallback.ttf", "twres/fonts/NotoSansCJKjp-Regular.ttf"):
@@ -215,7 +230,12 @@ def main():
     tw_gz = gzip.compress(parse_and_filter_cpio(ramdisk_tw_raw, drop_twrp, transform_twrp), compresslevel=9)
 
     tramp_gz = gzip.compress(
-        make_cpio([("init", 0o100755, open(tramp_bin, "rb").read())]),
+        make_cpio(
+            [
+                ("init", 0o100755, open(tramp_bin, "rb").read()),
+                ("boot_cm11.cpio.gz", 0o100644, cm_gz),
+            ]
+        ),
         compresslevel=9,
     )
     pack_bootimg(

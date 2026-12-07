@@ -137,6 +137,8 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PROP_DIR)/lib/libbluetooth_mtk.so:system/lib/libbluetooth_mtk.so \
     $(LOCAL_PROP_DIR)/lib/libbluetooth_mtk_pure.so:system/lib/libbluetooth_mtk_pure.so \
     $(LOCAL_PROP_DIR)/lib/libbt-iopdb.so:system/lib/libbt-iopdb.so \
+    $(LOCAL_PROP_DIR)/lib/libbcryto.so:system/lib/libbcryto.so \
+    $(LOCAL_PROP_DIR)/lib/libbsl.so:system/lib/libbsl.so \
     $(LOCAL_PROP_DIR)/lib/libbt-iopdb_mod.so:system/lib/libbt-iopdb_mod.so \
     $(LOCAL_PROP_DIR)/lib/libbt-vendor_mtk.so:system/lib/libbt-vendor_mtk.so \
     $(LOCAL_PROP_DIR)/lib/libbwc.so:system/lib/libbwc.so \

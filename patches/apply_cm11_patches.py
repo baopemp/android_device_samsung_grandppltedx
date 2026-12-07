@@ -367,16 +367,33 @@ include $(BUILD_PREBUILT)
             init_txt = f.read()
         if "/.charger_mode" not in init_txt:
             old_bootmode = """    /* save a copy for init's usage during boot */
-    property_get("ro.bootmode", tmp);"""
-            new_bootmode = """    if (access("/.charger_mode", F_OK) == 0) {
-        property_set("ro.bootmode", "charger");
+    property_get("ro.bootmode", tmp);
+    strlcpy(bootmode, tmp, sizeof(bootmode));"""
+            new_bootmode = """    /* save a copy for init's usage during boot */
+    property_get("ro.bootmode", tmp);
+    strlcpy(bootmode, tmp, sizeof(bootmode));
+    if (access("/.charger_mode", F_OK) == 0) {
+        strlcpy(bootmode, "charger", sizeof(bootmode));
         unlink("/.charger_mode");
-    }
-
-    /* save a copy for init's usage during boot */
-    property_get("ro.bootmode", tmp);"""
+    }"""
             replace_exact(init_c, old_bootmode, new_bootmode, "init_charger_mode_marker")
             print(f"Patched /.charger_mode trampoline passthrough in {init_c}")
+
+    mkbootimg_c = os.path.join(cm11_root, "system", "core", "mkbootimg", "mkbootimg.c")
+    if os.path.isfile(mkbootimg_c):
+        with open(mkbootimg_c, "r", encoding="utf-8") as f:
+            mk_txt = f.read()
+        if "SEANDROIDENFORCE" not in mk_txt:
+            old_close = """    if(write_padding(fd, pagesize, hdr.dt_size)) goto fail;
+
+    return 0;"""
+            new_close = """    if(write_padding(fd, pagesize, hdr.dt_size)) goto fail;
+
+    if(write(fd, "SEANDROIDENFORCE", 16) != 16) goto fail;
+
+    return 0;"""
+            replace_exact(mkbootimg_c, old_close, new_close, "mkbootimg_seandroidenforce")
+            print(f"Patched SEANDROIDENFORCE trailer in {mkbootimg_c}")
 
 
 if __name__ == "__main__":

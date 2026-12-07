@@ -401,14 +401,29 @@ static char *w_get_parameters(const void *dev, const char *keys) {
     const audio_hw_device_v2_t *w = (const audio_hw_device_v2_t *)dev;
     return w->real->get_parameters ? w->real->get_parameters(w->real, keys) : strdup("");
 }
+#define KK_AUDIO_CONFIG_SIZE 48
+
 static size_t w_get_input_buffer_size(const void *dev, const void *config) {
     const audio_hw_device_v2_t *w = (const audio_hw_device_v2_t *)dev;
-    return w->real->get_input_buffer_size ? w->real->get_input_buffer_size(w->real, config) : 0;
+    if (!w->real->get_input_buffer_size) return 0;
+    if (!config) return w->real->get_input_buffer_size(w->real, NULL);
+    unsigned char mm_cfg[128];
+    memset(mm_cfg, 0, sizeof(mm_cfg));
+    memcpy(mm_cfg, config, KK_AUDIO_CONFIG_SIZE);
+    return w->real->get_input_buffer_size(w->real, mm_cfg);
 }
 static int w_open_output_stream(void *dev, int handle, uint32_t devices, uint32_t flags,
                                 void *config, void **stream_out) {
     audio_hw_device_v2_t *w = (audio_hw_device_v2_t *)dev;
-    int r = w->real->open_output_stream(w->real, handle, devices, flags, config, stream_out, "");
+    unsigned char mm_cfg[128];
+    void *cfg_ptr = NULL;
+    if (config) {
+        memset(mm_cfg, 0, sizeof(mm_cfg));
+        memcpy(mm_cfg, config, KK_AUDIO_CONFIG_SIZE);
+        cfg_ptr = mm_cfg;
+    }
+    int r = w->real->open_output_stream(w->real, handle, devices, flags, cfg_ptr, stream_out, "");
+    if (config) memcpy(config, mm_cfg, KK_AUDIO_CONFIG_SIZE);
     if (r == 0 && stream_out && *stream_out) {
         out_set_params_fn *slot = (out_set_params_fn *)((char *)(*stream_out) + STREAM_SET_PARAMS_OFFSET);
         out_set_params_fn orig = *slot;
@@ -461,7 +476,16 @@ static void w_close_output_stream(void *dev, void *stream_out) {
 static int w_open_input_stream(void *dev, int handle, uint32_t devices, void *config,
                                void **stream_in) {
     audio_hw_device_v2_t *w = (audio_hw_device_v2_t *)dev;
-    return w->real->open_input_stream(w->real, handle, devices, config, stream_in, 0, "", 1);
+    unsigned char mm_cfg[128];
+    void *cfg_ptr = NULL;
+    if (config) {
+        memset(mm_cfg, 0, sizeof(mm_cfg));
+        memcpy(mm_cfg, config, KK_AUDIO_CONFIG_SIZE);
+        cfg_ptr = mm_cfg;
+    }
+    int r = w->real->open_input_stream(w->real, handle, devices, cfg_ptr, stream_in, 0, "", 1);
+    if (config) memcpy(config, mm_cfg, KK_AUDIO_CONFIG_SIZE);
+    return r;
 }
 static void w_close_input_stream(void *dev, void *stream_in) {
     audio_hw_device_v2_t *w = (audio_hw_device_v2_t *)dev;

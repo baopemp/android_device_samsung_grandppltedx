@@ -189,6 +189,13 @@ service fuse_usbotg /system/bin/sdcard -u 1023 -g 1023 -d /mnt/media_rw/usbotg /
     class late_start
     disabled
 
+on charger
+    chmod 0666 /dev/graphics/fb0
+    chmod 0666 /sys/class/leds/lcd-backlight/brightness
+    write /sys/class/graphics/fb0/blank 0
+    write /sys/class/leds/lcd-backlight/brightness 128
+    class_start charger
+
 service charger /charger
     class charger
     critical
