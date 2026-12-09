@@ -384,12 +384,18 @@ include $(BUILD_PREBUILT)
         with open(mkbootimg_c, "r", encoding="utf-8") as f:
             mk_txt = f.read()
         if "SEANDROIDENFORCE" not in mk_txt:
-            old_close = """    if(write_padding(fd, pagesize, hdr.dt_size)) goto fail;
-
+            old_close = """    if(dt_data) {
+        if(write(fd, dt_data, hdr.dt_size) != hdr.dt_size) goto fail;
+        if(write_padding(fd, pagesize, hdr.dt_size)) goto fail;
+    }
     return 0;"""
-            new_close = """    if(write_padding(fd, pagesize, hdr.dt_size)) goto fail;
+            new_close = """    if(dt_data) {
+        if(write(fd, dt_data, hdr.dt_size) != hdr.dt_size) goto fail;
+        if(write_padding(fd, pagesize, hdr.dt_size)) goto fail;
+    }
 
     if(write(fd, "SEANDROIDENFORCE", 16) != 16) goto fail;
+    close(fd);
 
     return 0;"""
             replace_exact(mkbootimg_c, old_close, new_close, "mkbootimg_seandroidenforce")
@@ -445,7 +451,7 @@ include $(BUILD_PREBUILT)
 
     ALOGV("OMXNodeInstance going away.");
     delete this;"""
-        if old_freenode in omx_txt:
+        if "OMX_ERRORTYPE err;\n    {" not in omx_txt:
             replace_exact(omx_node_cpp, old_freenode, new_freenode, "omx_freenode_unlock_before_delete")
             print(f"Patched OMXNodeInstance::freeNode unlock-before-delete in {omx_node_cpp}")
 

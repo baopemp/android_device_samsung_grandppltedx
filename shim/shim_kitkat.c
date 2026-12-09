@@ -21,8 +21,15 @@ extern void *memchr(const void *s, int c, size_t n);
 extern long pread(int fd, void *buf, size_t count, long offset);
 extern long read(int fd, void *buf, size_t count);
 extern long write(int fd, const void *buf, size_t count);
+#ifdef __clang__
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wbuiltin-requires-header"
+#endif
 extern size_t fread(void *ptr, size_t size, size_t nmemb, void *stream);
 extern size_t fwrite(const void *ptr, size_t size, size_t nmemb, void *stream);
+#ifdef __clang__
+#pragma clang diagnostic pop
+#endif
 extern int gettid(void);
 extern int *__errno(void);
 extern void *bsd_signal(int signum, void *handler);
