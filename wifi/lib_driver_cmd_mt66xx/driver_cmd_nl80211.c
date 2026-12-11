@@ -1,18 +1,19 @@
 #include <errno.h>
-#include <linux/genetlink.h>
-#include <linux/netlink.h>
-#include <linux/sockios.h>
-#include <net/if.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include <sys/ioctl.h>
-#include <sys/socket.h>
-#include <sys/time.h>
 #include <unistd.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <sys/ioctl.h>
+#include <sys/time.h>
+#include <net/if.h>
+#include <linux/sockios.h>
+#include <linux/netlink.h>
+#include <linux/genetlink.h>
 
 #ifndef NL80211_CMD_SET_WOWLAN
 #define NL80211_CMD_SET_WOWLAN 74
@@ -96,7 +97,7 @@ static int get_nl80211_family(int fd) {
         return n;
     }
     r = (struct nlmsghdr *)rx;
-    if (r->nlmsg_len < NLMSG_HDRLEN + GENL_HDRLEN || r->nlmsg_len > (uint32_t)n) {
+    if (r->nlmsg_len < (uint32_t)(NLMSG_HDRLEN + GENL_HDRLEN) || r->nlmsg_len > (uint32_t)n) {
         return -EBADMSG;
     }
     rem = (int)(r->nlmsg_len - NLMSG_HDRLEN - GENL_HDRLEN);

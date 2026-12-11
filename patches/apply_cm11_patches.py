@@ -32,39 +32,45 @@ def main():
     hdr = os.path.join(vdec_dir, "SoftFFmpegVideo.h")
     cpp = os.path.join(vdec_dir, "SoftFFmpegVideo.cpp")
 
-    replace_exact(
-        hdr,
-        "        kNumOutputBuffers = 2,",
-        "        kNumOutputBuffers = 4,",
-        "kNumOutputBuffers",
-    )
+    with open(hdr, "r", encoding="utf-8") as f:
+        hdr_txt = f.read()
+    if "kNumOutputBuffers = 4," not in hdr_txt:
+        replace_exact(
+            hdr,
+            "        kNumOutputBuffers = 2,",
+            "        kNumOutputBuffers = 4,",
+            "kNumOutputBuffers",
+        )
 
-    replace_exact(
-        cpp,
-        "      mDoDeinterlace(true),",
-        "      mDoDeinterlace(false),",
-        "disable_deinterlace",
-    )
-
-    replace_exact(
-        cpp,
-        "    def.nBufferSize = 1280 * 720 * 3 / 2; // 256 * 1024?",
-        "    def.nBufferSize = 1920 * 1088 * 3 / 2;",
-        "init_input_buffer_size",
-    )
-
-    replace_exact(
-        cpp,
-        "    avctx->workaround_bugs   = 1;",
-        "    avctx->thread_count      = 4;\n"
-        "    avctx->thread_type       = FF_THREAD_FRAME | FF_THREAD_SLICE;\n"
-        "    avctx->workaround_bugs   = 1;",
-        "enable_multithread_decode",
-    )
-
-    replace_exact(
-        cpp,
-        """            //only care about input port
+    with open(cpp, "r", encoding="utf-8") as f:
+        cpp_txt = f.read()
+    if "mDoDeinterlace(false)," not in cpp_txt:
+        replace_exact(
+            cpp,
+            "      mDoDeinterlace(true),",
+            "      mDoDeinterlace(false),",
+            "disable_deinterlace",
+        )
+    if "def.nBufferSize = 1920 * 1088 * 3 / 2;" not in cpp_txt:
+        replace_exact(
+            cpp,
+            "    def.nBufferSize = 1280 * 720 * 3 / 2; // 256 * 1024?",
+            "    def.nBufferSize = 1920 * 1088 * 3 / 2;",
+            "init_input_buffer_size",
+        )
+    if "avctx->thread_count      = 4;" not in cpp_txt:
+        replace_exact(
+            cpp,
+            "    avctx->workaround_bugs   = 1;",
+            "    avctx->thread_count      = 4;\n"
+            "    avctx->thread_type       = FF_THREAD_FRAME | FF_THREAD_SLICE;\n"
+            "    avctx->workaround_bugs   = 1;",
+            "enable_multithread_decode",
+        )
+    if "if (defParams->nPortIndex == kInputPortIndex)" not in cpp_txt:
+        replace_exact(
+            cpp,
+            """            //only care about input port
             if (defParams->nPortIndex == kOutputPortIndex) {
                 OMX_VIDEO_PORTDEFINITIONTYPE *video_def = &defParams->format.video;
                 mCtx->width = video_def->nFrameWidth;
@@ -73,7 +79,7 @@ def main():
                         video_def->nFrameWidth, video_def->nFrameHeight);
                 return OMX_ErrorNone;
             }""",
-        """            if (defParams->nPortIndex == kInputPortIndex) {
+            """            if (defParams->nPortIndex == kInputPortIndex) {
                 OMX_PARAM_PORTDEFINITIONTYPE *def = &editPortInfo(kInputPortIndex)->mDef;
                 OMX_VIDEO_PORTDEFINITIONTYPE *video_def = &defParams->format.video;
                 if (video_def->nFrameWidth > 0 && video_def->nFrameHeight > 0) {
@@ -96,12 +102,12 @@ def main():
                         video_def->nFrameWidth, video_def->nFrameHeight);
                 return OMX_ErrorNone;
             }""",
-        "input_port_buffer_size",
-    )
-
-    replace_exact(
-        cpp,
-        """    int sws_flags = SWS_BICUBIC;
+            "input_port_buffer_size",
+        )
+    if "if ((AVPixelFormat)mFrame->format == PIX_FMT_YUV420P)" not in cpp_txt:
+        replace_exact(
+            cpp,
+            """    int sws_flags = SWS_BICUBIC;
     mImgConvertCtx = sws_getCachedContext(mImgConvertCtx,
            mWidth, mHeight, (AVPixelFormat)mFrame->format, mWidth, mHeight,
            PIX_FMT_YUV420P, sws_flags, NULL, NULL, NULL);
@@ -112,7 +118,7 @@ def main():
     }
     sws_scale(mImgConvertCtx, mFrame->data, mFrame->linesize,
             0, mHeight, pict.data, pict.linesize);""",
-        """    if ((AVPixelFormat)mFrame->format == PIX_FMT_YUV420P) {
+            """    if ((AVPixelFormat)mFrame->format == PIX_FMT_YUV420P) {
         av_picture_copy(&pict, (const AVPicture *)mFrame,
                 (AVPixelFormat)PIX_FMT_YUV420P, mWidth, mHeight);
     } else {
@@ -128,8 +134,8 @@ def main():
         sws_scale(mImgConvertCtx, mFrame->data, mFrame->linesize,
                 0, mHeight, pict.data, pict.linesize);
     }""",
-        "yuv420p_fast_copy",
-    )
+            "yuv420p_fast_copy",
+        )
 
     print(f"Applied SoftFFmpegVideo patches cleanly in {vdec_dir}")
     if shutil.which("git"):
