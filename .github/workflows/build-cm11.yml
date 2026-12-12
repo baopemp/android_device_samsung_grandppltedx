@@ -7,6 +7,19 @@ on:
         description: 'Make target (otapackage, bootimage, systemimage, libhwui libandroid_runtime)'
         required: true
         default: 'otapackage'
+      build_dual_boot:
+        description: 'Run tools/boot_trampoline to package boot_trampoline, recovery_dual, and Odin .tar bundles'
+        type: boolean
+        required: false
+        default: false
+      twrp_url:
+        description: 'Base TWRP (.img or .tar) URL when build_dual_boot is true'
+        required: false
+        default: 'https://github.com/baopemp/android_device_samsung_grandppltedx/releases/download/v2026.12.12-lineage11/twrp-3.6.1_9-grandpplte-patched.tar'
+      pgpt_651gb_url:
+        description: '6.51 GiB pgpt (.tar or .bin) URL when build_dual_boot is true'
+        required: false
+        default: 'https://github.com/baopemp/android_device_samsung_grandppltedx/releases/download/v2026.12.12-lineage11/pgpt_651gb.tar'
 
 jobs:
   build-cm11:
@@ -22,6 +35,23 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq gcc-arm-linux-gnueabi
           bash "${{ github.workspace }}/tools/build_shims.sh" "${{ github.workspace }}/shim/prebuilt"
+
+      - name: Prebuild boot_trampoline init binaries (when build_dual_boot is true)
+        if: ${{ inputs.build_dual_boot == true }}
+        run: |
+          NDK_CLANG=$(find /usr/local/lib/android/sdk/ndk -name "armv7a-linux-androideabi21-clang" | sort | tail -n 1)
+          if [ -z "$NDK_CLANG" ]; then
+            echo "ERROR: armv7a-linux-androideabi21-clang not found in NDK" >&2
+            exit 1
+          fi
+          NDK_STRIP="$(dirname "$NDK_CLANG")/llvm-strip"
+          mkdir -p "${{ github.workspace }}/trampoline_bins"
+          for src in trampoline_init dual_init; do
+            "$NDK_CLANG" -static -O3 -Wall -Wextra -Wl,--wrap=madvise \
+              "${{ github.workspace }}/tools/boot_trampoline/${src}.c" \
+              -o "${{ github.workspace }}/trampoline_bins/${src}" -lz
+            "$NDK_STRIP" "${{ github.workspace }}/trampoline_bins/${src}"
+          done
 
       - name: Maximize runner disk space
         run: |
@@ -117,6 +147,33 @@ jobs:
         run: |
           rm -rf "${{ github.workspace }}/.signing_keys"
 
+      - name: Package dual-recovery and Odin .tar images (when build_dual_boot is true)
+        if: ${{ inputs.build_dual_boot == true && success() }}
+        run: |
+          TWRP_URL="${{ inputs.twrp_url }}"
+          PGPT_URL="${{ inputs.pgpt_651gb_url }}"
+          TWRP_EXT=".img"
+          case "$TWRP_URL" in *.tar) TWRP_EXT=".tar" ;; esac
+          PGPT_EXT=".tar"
+          case "$PGPT_URL" in *.bin) PGPT_EXT=".bin" ;; esac
+          TWRP_FILE="${{ github.workspace }}/trampoline_bins/twrp_base${TWRP_EXT}"
+          PGPT_FILE="${{ github.workspace }}/trampoline_bins/pgpt_651gb${PGPT_EXT}"
+          curl -fsSL "$TWRP_URL" -o "$TWRP_FILE"
+          curl -fsSL "$PGPT_URL" -o "$PGPT_FILE"
+          CM11_BOOT="${{ github.workspace }}/cm11/out/target/product/grandppltedx/boot.img"
+          OUT_DIR="${{ github.workspace }}/cm11/out/target/product/grandppltedx/trampoline"
+          BOOT_ARGS=""
+          if [ -f "$CM11_BOOT" ]; then
+            BOOT_ARGS="--cm11-boot $CM11_BOOT"
+          fi
+          python3 "${{ github.workspace }}/tools/boot_trampoline/build_dual_images.py" \
+            $BOOT_ARGS \
+            --twrp-recovery "$TWRP_FILE" \
+            --prebuilt-bins "${{ github.workspace }}/trampoline_bins" \
+            --pgpt-651gb "$PGPT_FILE" \
+            --out-dir "$OUT_DIR"
+          ls -lh "$OUT_DIR"
+
       - name: Upload build artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -125,6 +182,7 @@ jobs:
           path: |
             cm11/out/target/product/grandppltedx/*.zip
             cm11/out/target/product/grandppltedx/boot.img
+            cm11/out/target/product/grandppltedx/trampoline/*
             cm11/out/target/product/grandppltedx/system/lib/libhwui.so
             cm11/out/target/product/grandppltedx/system/lib/libandroid_runtime.so
             cm11/out/target/product/grandppltedx/system/lib/libstagefright_soft_ffmpegvdec.so

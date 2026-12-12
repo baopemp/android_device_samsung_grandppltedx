@@ -2,10 +2,12 @@
 import argparse
 import gzip
 import hashlib
+import io
 import os
 import shutil
 import struct
 import subprocess
+import tarfile
 
 
 def find_tool(ndk_bin, base_name):
@@ -29,6 +31,36 @@ def compile_bin(clang, strip_bin, src, out, extra_flags):
     subprocess.check_call(cmd)
     subprocess.check_call([strip_bin, out])
     print(f"Built {out}: {os.path.getsize(out)} bytes")
+
+
+def read_img_or_tar(path, prefer_names):
+    if path.lower().endswith(".tar"):
+        with tarfile.open(path, "r:*") as tf:
+            members = [m for m in tf.getmembers() if m.isfile()]
+            for pref in prefer_names:
+                for m in members:
+                    if os.path.basename(m.name) == pref:
+                        return tf.extractfile(m).read()
+            if len(members) == 1:
+                return tf.extractfile(members[0]).read()
+        raise FileNotFoundError(f"Could not find {prefer_names} inside {path}")
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def write_odin_tar(out_tar, items):
+    with tarfile.open(out_tar, "w", format=tarfile.USTAR_FORMAT) as tf:
+        for arcname, payload in items:
+            ti = tarfile.TarInfo(name=arcname)
+            ti.size = len(payload)
+            ti.mode = 0o644
+            ti.uid = 0
+            ti.gid = 0
+            ti.uname = ""
+            ti.gname = ""
+            ti.mtime = 0
+            tf.addfile(ti, io.BytesIO(payload))
+    print(f"Wrote {out_tar}: {os.path.getsize(out_tar)} bytes ({', '.join(n for n, _ in items)})")
 
 
 def make_cpio_entry(name, mode, data, ino=1):
@@ -117,12 +149,31 @@ def parse_and_filter_cpio(raw, drop_fn=None, transform_fn=None):
     return bytes(out)
 
 
-def pack_bootimg(template_hdr, kernel, ramdisk, name_16, cmdline_b, out_path):
+def parse_bootimg(raw):
+    ksize, _, rsize, _, ssize, _, _, psize, dt_size = struct.unpack_from("<9I", raw, 8)
+    def align(n):
+        return ((n + psize - 1) // psize) * psize
+    koff = psize
+    roff = koff + align(ksize)
+    soff = roff + align(rsize)
+    dtoff = soff + align(ssize)
+    return (
+        psize,
+        raw[:psize],
+        raw[koff : koff + ksize],
+        raw[roff : roff + rsize],
+        raw[soff : soff + ssize],
+        raw[dtoff : dtoff + dt_size],
+    )
+
+
+def pack_bootimg(template_hdr, kernel, ramdisk, name_16, cmdline_b, out_path, second=b"", dt=b""):
     psize = struct.unpack_from("<I", template_hdr, 36)[0]
     hdr = bytearray(template_hdr[:psize])
     struct.pack_into("<I", hdr, 8, len(kernel))
     struct.pack_into("<I", hdr, 16, len(ramdisk))
-    struct.pack_into("<I", hdr, 24, 0)
+    struct.pack_into("<I", hdr, 24, len(second))
+    struct.pack_into("<I", hdr, 40, len(dt))
     hdr[48:64] = name_16.ljust(16, b"\x00")[:16]
     hdr[64:576] = cmdline_b.ljust(512, b"\x00")[:512]
     sha = hashlib.sha1()
@@ -130,103 +181,142 @@ def pack_bootimg(template_hdr, kernel, ramdisk, name_16, cmdline_b, out_path):
     sha.update(struct.pack("<I", len(kernel)))
     sha.update(ramdisk)
     sha.update(struct.pack("<I", len(ramdisk)))
-    sha.update(struct.pack("<I", 0))
+    sha.update(second)
+    sha.update(struct.pack("<I", len(second)))
+    if dt:
+        sha.update(dt)
+        sha.update(struct.pack("<I", len(dt)))
     hdr[576:596] = sha.digest()
     hdr[596:608] = b"\x00" * 12
 
     def pad(b):
+        if not b:
+            return b""
         rem = len(b) % psize
         return b if rem == 0 else b + b"\x00" * (psize - rem)
 
-    img = bytes(hdr) + pad(kernel) + pad(ramdisk) + b"SEANDROIDENFORCE"
+    img = bytes(hdr) + pad(kernel) + pad(ramdisk) + pad(second) + pad(dt) + b"SEANDROIDENFORCE"
     if len(img) > 16 * 1024 * 1024:
         raise RuntimeError(f"{out_path} exceeds 16 MiB: {len(img)} bytes")
-    with open(out_path, "wb") as f:
-        f.write(img)
-    print(f"Wrote {out_path}: {len(img)} bytes ({len(img) / 1048576:.2f} MiB)")
+    if img[-16:] != b"SEANDROIDENFORCE" or (len(img) - 16) % psize != 0:
+        raise RuntimeError(f"Invalid SEANDROIDENFORCE alignment on {out_path}")
+    if out_path:
+        with open(out_path, "wb") as f:
+            f.write(img)
+        print(f"Wrote {out_path}: {len(img)} bytes ({len(img) / 1048576:.2f} MiB)")
+    return img
+
+
+def transform_cm11(name, data):
+    if name == "init.mt6735.rc" and b"on charger" not in data:
+        marker = b"service charger /charger"
+        if marker in data:
+            chg_block = (
+                b"on charger\n"
+                b"    chmod 0666 /dev/graphics/fb0\n"
+                b"    chmod 0666 /sys/class/leds/lcd-backlight/brightness\n"
+                b"    write /sys/class/graphics/fb0/blank 0\n"
+                b"    write /sys/class/leds/lcd-backlight/brightness 128\n"
+                b"    class_start charger\n\n"
+            )
+            data = data.replace(marker, chg_block + marker, 1)
+    return data
+
+
+def transform_twrp(name, data):
+    skip_sig = b'<action function="set">tw_never_show_system_ro_page=1</action>'
+    if name == "twres/portrait.xml" and skip_sig not in data:
+        marker = b'<page name="system_readonly">'
+        auto_skip = (
+            b'<page name="system_readonly">\n'
+            b'\t\t\t<action>\n'
+            b'\t\t\t\t<action function="set">tw_never_show_system_ro_page=1</action>\n'
+            b'\t\t\t\t<action function="set">tw_mount_system_ro=0</action>\n'
+            b'\t\t\t\t<action function="mountsystemtoggle">0</action>\n'
+            b'\t\t\t\t<action function="page">main</action>\n'
+            b'\t\t\t</action>\n'
+        )
+        if marker in data:
+            data = data.replace(marker, auto_skip, 1)
+    elif name == "init.recovery.mt6735.rc" and b"/data/media/0/TWRP" not in data:
+        add = (
+            b"\non fs\n"
+            b"    mkdir /data/media 0770 media_rw media_rw\n"
+            b"    mkdir /data/media/0 0770 media_rw media_rw\n"
+            b"    mkdir /data/media/0/TWRP 0775 media_rw media_rw\n"
+        )
+        data = data + add
+    return data
+
+
+def drop_twrp(name):
+    if name in ("twres/fonts/DroidSansFallback.ttf", "twres/fonts/NotoSansCJKjp-Regular.ttf"):
+        return True
+    if "/languages/" in name and not name.endswith("/en.xml"):
+        return True
+    return False
 
 
 def main():
     ap = argparse.ArgumentParser(
-        description="Build PWR_WP-free boot_trampoline.img and dual-ramdisk recovery_dual.img for grandppltedx."
+        description="Build SEANDROIDENFORCE-signed standard TWRP and PWR_WP-free dual-boot Odin packages for grandppltedx."
     )
-    ap.add_argument("--cm11-boot", required=True, help="Path to CM-11.0 boot.img")
-    ap.add_argument("--twrp-recovery", required=True, help="Path to TWRP recovery.img")
-    ap.add_argument("--ndk-bin", required=True, help="Path to Android NDK llvm prebuilt bin directory")
+    ap.add_argument("--cm11-boot", help="Path to CM-11.0 boot.img")
+    ap.add_argument("--twrp-recovery", required=True, help="Path to TWRP recovery.img or Odin .tar")
+    ap.add_argument("--ndk-bin", help="Path to Android NDK llvm prebuilt bin directory")
+    ap.add_argument("--prebuilt-bins", help="Directory containing prebuilt trampoline_init and dual_init")
+    ap.add_argument("--pgpt-651gb", help="Optional path to pgpt_651gb.bin or pgpt_651gb.tar")
+    ap.add_argument("--pgpt-stock", help="Optional path to pgpt_stock_restore.bin or .tar")
+    ap.add_argument("--standard-twrp-only", action="store_true", help="Only build standard-partition patched TWRP image and .tar")
     ap.add_argument("--out-dir", default="out_dual", help="Output directory")
     args = ap.parse_args()
 
     src_dir = os.path.dirname(os.path.abspath(__file__))
     os.makedirs(args.out_dir, exist_ok=True)
 
-    clang = find_tool(args.ndk_bin, "armv7a-linux-androideabi21-clang")
-    strip_bin = find_tool(args.ndk_bin, "llvm-strip")
+    twrp_img = read_img_or_tar(args.twrp_recovery, ("recovery.img",))
+    _ptw, hdr_tw, kernel_tw, rd_tw_comp, second_tw, dt_tw = parse_bootimg(twrp_img)
+    ramdisk_tw_raw = gzip.decompress(rd_tw_comp)
 
-    tramp_bin = os.path.join(args.out_dir, "trampoline_init")
-    dual_bin = os.path.join(args.out_dir, "dual_init")
-    compile_bin(clang, strip_bin, os.path.join(src_dir, "trampoline_init.c"), tramp_bin, ["-lz"])
-    compile_bin(clang, strip_bin, os.path.join(src_dir, "dual_init.c"), dual_bin, ["-lz"])
+    name_tw = hdr_tw[48:64].split(b"\x00", 1)[0]
+    cmd_tw = hdr_tw[64:576].split(b"\x00", 1)[0]
+    tw_std_gz = gzip.compress(parse_and_filter_cpio(ramdisk_tw_raw, None, transform_twrp), compresslevel=9)
+    std_twrp_path = os.path.join(args.out_dir, "twrp-3.6.1_9-grandpplte-patched.img")
+    std_twrp_bytes = pack_bootimg(
+        hdr_tw, kernel_tw, tw_std_gz, name_tw, cmd_tw, std_twrp_path, second=second_tw, dt=dt_tw
+    )
+    write_odin_tar(
+        os.path.join(args.out_dir, "twrp-3.6.1_9-grandpplte-patched.tar"),
+        [("recovery.img", std_twrp_bytes)],
+    )
 
-    cm11_img = open(args.cm11_boot, "rb").read()
-    twrp_img = open(args.twrp_recovery, "rb").read()
+    if args.pgpt_stock:
+        pgpt_stock_bytes = read_img_or_tar(args.pgpt_stock, ("pgpt.img", "pgpt_stock_restore.bin"))
+        write_odin_tar(os.path.join(args.out_dir, "pgpt_stock_restore.tar"), [("pgpt.img", pgpt_stock_bytes)])
 
-    ksize_cm, _, rsize_cm, _, _, _, _, psize_cm = struct.unpack_from("<8I", cm11_img, 8)
-    roff_cm = psize_cm + ((ksize_cm + psize_cm - 1) // psize_cm) * psize_cm
-    kernel_cm = cm11_img[psize_cm : psize_cm + ksize_cm]
-    ramdisk_cm_raw = gzip.decompress(cm11_img[roff_cm : roff_cm + rsize_cm])
+    if args.standard_twrp_only or not args.cm11_boot:
+        return
 
-    ksize_tw, _, rsize_tw, _, _, _, _, psize_tw = struct.unpack_from("<8I", twrp_img, 8)
-    roff_tw = psize_tw + ((ksize_tw + psize_tw - 1) // psize_tw) * psize_tw
-    ramdisk_tw_raw = gzip.decompress(twrp_img[roff_tw : roff_tw + rsize_tw])
+    if args.prebuilt_bins:
+        tramp_bin = os.path.join(args.prebuilt_bins, "trampoline_init")
+        dual_bin = os.path.join(args.prebuilt_bins, "dual_init")
+        if not (os.path.isfile(tramp_bin) and os.path.isfile(dual_bin)):
+            raise FileNotFoundError(f"Missing prebuilt init binaries in {args.prebuilt_bins}")
+    else:
+        if not args.ndk_bin:
+            raise ValueError("Specify either --ndk-bin or --prebuilt-bins")
+        clang = find_tool(args.ndk_bin, "armv7a-linux-androideabi21-clang")
+        strip_bin = find_tool(args.ndk_bin, "llvm-strip")
+        tramp_bin = os.path.join(args.out_dir, "trampoline_init")
+        dual_bin = os.path.join(args.out_dir, "dual_init")
+        compile_bin(clang, strip_bin, os.path.join(src_dir, "trampoline_init.c"), tramp_bin, ["-lz"])
+        compile_bin(clang, strip_bin, os.path.join(src_dir, "dual_init.c"), dual_bin, ["-lz"])
 
-    def transform_cm11(name, data):
-        if name == "init.mt6735.rc" and b"on charger" not in data:
-            marker = b"service charger /charger"
-            if marker in data:
-                chg_block = (
-                    b"on charger\n"
-                    b"    chmod 0666 /dev/graphics/fb0\n"
-                    b"    chmod 0666 /sys/class/leds/lcd-backlight/brightness\n"
-                    b"    write /sys/class/graphics/fb0/blank 0\n"
-                    b"    write /sys/class/leds/lcd-backlight/brightness 128\n"
-                    b"    class_start charger\n\n"
-                )
-                data = data.replace(marker, chg_block + marker, 1)
-        return data
+    cm11_img = read_img_or_tar(args.cm11_boot, ("boot.img",))
+    _pcm, hdr_cm, kernel_cm, rd_cm_comp, _second_cm, _dt_cm = parse_bootimg(cm11_img)
+    ramdisk_cm_raw = gzip.decompress(rd_cm_comp)
 
     cm_gz = gzip.compress(parse_and_filter_cpio(ramdisk_cm_raw, None, transform_cm11), compresslevel=9)
-
-    def drop_twrp(name):
-        if name in ("twres/fonts/DroidSansFallback.ttf", "twres/fonts/NotoSansCJKjp-Regular.ttf"):
-            return True
-        if "/languages/" in name and not name.endswith("/en.xml"):
-            return True
-        return False
-
-    def transform_twrp(name, data):
-        if name == "twres/portrait.xml":
-            marker = b'<page name="system_readonly">'
-            auto_skip = (
-                b'<page name="system_readonly">\n'
-                b'\t\t\t<action>\n'
-                b'\t\t\t\t<action function="set">tw_never_show_system_ro_page=1</action>\n'
-                b'\t\t\t\t<action function="set">tw_mount_system_ro=0</action>\n'
-                b'\t\t\t\t<action function="mountsystemtoggle">0</action>\n'
-                b'\t\t\t\t<action function="page">main</action>\n'
-                b'\t\t\t</action>\n'
-            )
-            if marker in data:
-                data = data.replace(marker, auto_skip, 1)
-        elif name == "init.recovery.mt6735.rc":
-            add = (
-                b"\non fs\n"
-                b"    mkdir /data/media 0770 media_rw media_rw\n"
-                b"    mkdir /data/media/0 0770 media_rw media_rw\n"
-                b"    mkdir /data/media/0/TWRP 0775 media_rw media_rw\n"
-            )
-            data = data + add
-        return data
-
     tw_gz = gzip.compress(parse_and_filter_cpio(ramdisk_tw_raw, drop_twrp, transform_twrp), compresslevel=9)
 
     tramp_gz = gzip.compress(
@@ -239,7 +329,7 @@ def main():
         compresslevel=9,
     )
     pack_bootimg(
-        cm11_img,
+        hdr_cm,
         kernel_cm,
         tramp_gz,
         b"SRPPI01A000KU",
@@ -257,14 +347,23 @@ def main():
         ),
         compresslevel=1,
     )
-    pack_bootimg(
-        cm11_img,
+    dual_bytes = pack_bootimg(
+        hdr_cm,
         kernel_cm,
         dual_gz,
         b"SRPPI01A000RU",
         b"bootopt=64S3,32N2,32N2 androidboot.selinux=permissive",
         os.path.join(args.out_dir, "recovery_dual.img"),
     )
+    write_odin_tar(os.path.join(args.out_dir, "recovery_dual.tar"), [("recovery.img", dual_bytes)])
+
+    if args.pgpt_651gb:
+        pgpt_bytes = read_img_or_tar(args.pgpt_651gb, ("pgpt.img", "pgpt_651gb.bin"))
+        write_odin_tar(os.path.join(args.out_dir, "pgpt_651gb.tar"), [("pgpt.img", pgpt_bytes)])
+        write_odin_tar(
+            os.path.join(args.out_dir, "recovery-dual-pwrwp-651gb.tar"),
+            [("pgpt.img", pgpt_bytes), ("recovery.img", dual_bytes)],
+        )
 
 
 if __name__ == "__main__":
