@@ -16,7 +16,7 @@ CFLAGS="-march=armv7-a -mfloat-abi=softfp -mfpu=vfpv3-d16 -marm -fPIC -O2 -share
 arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libc.so -x c - -o "$STUB_DIR/libc.so" <<< "void __stub_libc(void) {}"
 arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libdl.so -x c - -o "$STUB_DIR/libdl.so" <<< "void __stub_libdl(void) {}"
 
-arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libRScpp.so -o "$OUT_DIR/lib/libRScpp.so" "$REPO_ROOT/shim/rscpp_stub.c"
+arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libRScpp.so -o "$OUT_DIR/lib/libRScpp.so" "$REPO_ROOT/shim/rscpp_stub.c" -L"$STUB_DIR" -Wl,--no-as-needed -lc
 arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,libion.so -o "$OUT_DIR/lib/libion.so" "$REPO_ROOT/shim/ion_compat.c" -L"$STUB_DIR" -Wl,--no-as-needed -lc
 arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,lights.mt6735.so -o "$OUT_DIR/lib/hw/lights.mt6735.so" "$REPO_ROOT/shim/lights_mt6735.c" -L"$STUB_DIR" -Wl,--no-as-needed -lc
 arm-linux-gnueabi-gcc $CFLAGS -Wl,-soname,power.mt6735.so -o "$OUT_DIR/lib/hw/power.mt6735.so" "$REPO_ROOT/shim/power_mt6735.c" -L"$STUB_DIR" -Wl,--no-as-needed -lc
