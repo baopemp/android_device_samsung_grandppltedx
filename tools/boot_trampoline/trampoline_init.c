@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/sysmacros.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -63,10 +64,28 @@ static void run_direct_charger(char **envp) {
         (void)mknod(p, S_IFCHR | 0660, makedev(13, 64 + i));
     }
 
-    char *chg_argv[2] = { (char *)"/charger", NULL };
-    execve("/charger", chg_argv, envp);
+    int nfd = open("/dev/null", O_RDWR);
+    if (nfd >= 0) {
+        dup2(nfd, 0);
+        dup2(nfd, 1);
+        dup2(nfd, 2);
+        if (nfd > 2) close(nfd);
+    }
+
+    sleep(1);
+
     for (;;) {
-        sleep(1);
+        pid_t pid = fork();
+        if (pid == 0) {
+            char *chg_argv[2] = { (char *)"/charger", NULL };
+            execve("/charger", chg_argv, envp);
+            _exit(127);
+        }
+        if (pid > 0) {
+            int st = 0;
+            (void)waitpid(pid, &st, 0);
+        }
+        sleep(2);
     }
 }
 
