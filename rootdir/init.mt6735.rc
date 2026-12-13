@@ -198,7 +198,6 @@ on charger
 
 service charger /charger
     class charger
-    critical
     seclabel u:r:healthd:s0
 
 service nvram_daemon /system/bin/nvram_daemon
