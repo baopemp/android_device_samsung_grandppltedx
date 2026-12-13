@@ -186,6 +186,9 @@ int main(void) {
         closedir(dir);
     }
 
+    (void)ioctl(fb_fd, FBIOBLANK, FB_BLANK_POWERDOWN);
+    usleep(50000);
+    (void)ioctl(fb_fd, FBIOBLANK, FB_BLANK_UNBLANK);
     write_str_file("/sys/class/graphics/fb0/blank", "0");
     write_str_file("/sys/class/leds/lcd-backlight/brightness", "128");
 
@@ -226,8 +229,12 @@ int main(void) {
 
         if (screen_on && fb_mem && now >= next_draw) {
             int cap = read_int_file("/sys/class/power_supply/battery/capacity", 0);
-            uint8_t *active = fb_mem + (size_t)vi.yoffset * stride;
+            uint32_t page = (vi.yres_virtual >= 2 * h) ? ((uint32_t)anim_step & 1u) : 0u;
+            uint8_t *active = fb_mem + (size_t)(page * h) * stride;
             draw_battery(active, stride, w, h, cap, anim_step++);
+            vi.xoffset = 0;
+            vi.yoffset = page * h;
+            vi.activate = FB_ACTIVATE_FORCE;
             (void)ioctl(fb_fd, FBIOPAN_DISPLAY, &vi);
             next_draw = now + 700;
         }
