@@ -329,7 +329,7 @@ def main():
         tramp_bin = os.path.join(args.out_dir, "trampoline_init")
         dual_bin = os.path.join(args.out_dir, "dual_init")
         chg_bin = os.path.join(args.out_dir, "mtk_charger")
-        compile_bin(clang, strip_bin, os.path.join(src_dir, "trampoline_init.c"), tramp_bin, ["-lz"])
+        compile_bin(clang, strip_bin, os.path.join(src_dir, "trampoline_init.c"), tramp_bin, [])
         compile_bin(clang, strip_bin, os.path.join(src_dir, "dual_init.c"), dual_bin, ["-lz"])
         compile_bin(clang, strip_bin, os.path.join(src_dir, "mtk_charger.c"), chg_bin, [])
 

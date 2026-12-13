@@ -385,6 +385,16 @@ include $(BUILD_PREBUILT)
             replace_exact(init_c, old_bootmode, new_bootmode, "init_charger_mode_marker")
             print(f"Patched /.charger_mode trampoline passthrough in {init_c}")
 
+    root_init_rc = os.path.join(cm11_root, "system", "core", "rootdir", "init.rc")
+    if os.path.isfile(root_init_rc):
+        with open(root_init_rc, "r", encoding="utf-8") as f:
+            rc_txt = f.read()
+        old_chg_rc = "on charger\n    class_start charger\n"
+        new_chg_rc = "on charger\n    mkdir /dev/charger_ready 0755\n"
+        if old_chg_rc in rc_txt:
+            replace_exact(root_init_rc, old_chg_rc, new_chg_rc, "init_rc_disable_healthd_charger_class")
+            print(f"Patched on charger class_start in {root_init_rc}")
+
     mkbootimg_c = os.path.join(cm11_root, "system", "core", "mkbootimg", "mkbootimg.c")
     if os.path.isfile(mkbootimg_c):
         with open(mkbootimg_c, "r", encoding="utf-8") as f:

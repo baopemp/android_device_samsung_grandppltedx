@@ -52,12 +52,14 @@ jobs:
           cp "${{ github.workspace }}/trampoline_bins/mtk_charger" "${{ github.workspace }}/shim/prebuilt/charger"
           chmod 0755 "${{ github.workspace }}/shim/prebuilt/charger"
           if [ "${{ inputs.build_dual_boot }}" = "true" ]; then
-            for src in trampoline_init dual_init; do
-              "$NDK_CLANG" -static -O3 -Wall -Wextra -Wl,--wrap=madvise \
-                "${{ github.workspace }}/tools/boot_trampoline/${src}.c" \
-                -o "${{ github.workspace }}/trampoline_bins/${src}" -lz
-              "$NDK_STRIP" "${{ github.workspace }}/trampoline_bins/${src}"
-            done
+            "$NDK_CLANG" -static -O3 -Wall -Wextra -Wl,--wrap=madvise \
+              "${{ github.workspace }}/tools/boot_trampoline/trampoline_init.c" \
+              -o "${{ github.workspace }}/trampoline_bins/trampoline_init"
+            "$NDK_STRIP" "${{ github.workspace }}/trampoline_bins/trampoline_init"
+            "$NDK_CLANG" -static -O3 -Wall -Wextra -Wl,--wrap=madvise \
+              "${{ github.workspace }}/tools/boot_trampoline/dual_init.c" \
+              -o "${{ github.workspace }}/trampoline_bins/dual_init" -lz
+            "$NDK_STRIP" "${{ github.workspace }}/trampoline_bins/dual_init"
           fi
 
       - name: Maximize runner disk space
@@ -83,7 +85,7 @@ jobs:
 
           DT_DST="${{ github.workspace }}/cm11/device/samsung/grandppltedx"
           mkdir -p "$DT_DST"
-          rsync -a --exclude='.git' --exclude='.github' --exclude='cm11' --exclude='ccache' "${{ github.workspace }}/" "$DT_DST/"
+          rsync -a --exclude='.git' --exclude='.github' --exclude='cm11' --exclude='ccache' --exclude='trampoline_bins' --exclude='trampoline_out' "${{ github.workspace }}/" "$DT_DST/"
           python3 "$DT_DST/patches/apply_cm11_patches.py" "${{ github.workspace }}/cm11"
           df -h
 
