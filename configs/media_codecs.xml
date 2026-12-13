@@ -1,7 +1,37 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <MediaCodecs>
     <Decoders>
-        <!-- CyanogenMod FFmpeg video codecs first: handles H.264 Main/High profiles smoothly at >30fps -->
+        <!-- MediaTek MT6737T hardware video decoders -->
+        <MediaCodec name="OMX.MTK.VIDEO.DECODER.AVC"   type="video/avc">
+            <Quirk name="requires-allocate-on-input-ports" />
+            <Quirk name="requires-allocate-on-output-ports" />
+        </MediaCodec>
+        <MediaCodec name="OMX.MTK.VIDEO.DECODER.HEVC"  type="video/hevc">
+            <Quirk name="requires-allocate-on-input-ports" />
+            <Quirk name="requires-allocate-on-output-ports" />
+        </MediaCodec>
+        <MediaCodec name="OMX.MTK.VIDEO.DECODER.MPEG4" type="video/mp4v-es">
+            <Quirk name="requires-allocate-on-input-ports" />
+            <Quirk name="requires-allocate-on-output-ports" />
+        </MediaCodec>
+        <MediaCodec name="OMX.MTK.VIDEO.DECODER.H263"  type="video/3gpp">
+            <Quirk name="requires-allocate-on-input-ports" />
+            <Quirk name="requires-allocate-on-output-ports" />
+        </MediaCodec>
+        <MediaCodec name="OMX.MTK.VIDEO.DECODER.VPX"   type="video/x-vnd.on2.vp8">
+            <Quirk name="requires-allocate-on-input-ports" />
+            <Quirk name="requires-allocate-on-output-ports" />
+        </MediaCodec>
+        <MediaCodec name="OMX.MTK.VIDEO.DECODER.VP9"   type="video/x-vnd.on2.vp9">
+            <Quirk name="requires-allocate-on-input-ports" />
+            <Quirk name="requires-allocate-on-output-ports" />
+        </MediaCodec>
+        <MediaCodec name="OMX.MTK.VIDEO.DECODER.MPEG2" type="video/mpeg2">
+            <Quirk name="requires-allocate-on-input-ports" />
+            <Quirk name="requires-allocate-on-output-ports" />
+        </MediaCodec>
+
+        <!-- CyanogenMod FFmpeg video codecs (software NEON fallback) -->
         <MediaCodec name="OMX.ffmpeg.h264.decoder"   type="video/avc" />
         <MediaCodec name="OMX.ffmpeg.hevc.decoder"   type="video/hevc" />
         <MediaCodec name="OMX.ffmpeg.mpeg4.decoder"  type="video/mp4v-es" />
