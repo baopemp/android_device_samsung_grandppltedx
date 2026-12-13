@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 typedef struct hw_module_methods_t {
     int (*open)(const void *module, const char *id, void **device);
@@ -48,13 +49,31 @@ typedef struct hwc_wrapper_dev {
     void *real_dso;
 } hwc_wrapper_dev_t;
 
+static void sanitize_displays(size_t numDisplays, void **displays) {
+    if (!displays) return;
+    for (size_t d = 0; d < numDisplays; d++) {
+        uint8_t *disp = (uint8_t *)displays[d];
+        if (!disp) continue;
+        /* hwc_display_contents_1_t: numHwLayers at +0x10, hwLayers[] at +0x14 (each 0x60 bytes) */
+        size_t numLayers = *(const size_t *)(disp + 0x10);
+        if (numLayers > 64) continue;
+        uint8_t *layers = disp + 0x14;
+        for (size_t i = 0; i < numLayers; i++) {
+            /* Zero KitKat reserved[20] (+0x4c..0x5f) where HWC 1.4/1.5 reads surfaceDamage */
+            memset(layers + i * 0x60 + 0x4c, 0, 20);
+        }
+    }
+}
+
 static int w_prepare(hwc_composer_device_1_t *dev, size_t numDisplays, void **displays) {
     hwc_wrapper_dev_t *w = (hwc_wrapper_dev_t *)dev;
+    sanitize_displays(numDisplays, displays);
     return w->real->prepare ? w->real->prepare(w->real, numDisplays, displays) : 0;
 }
 
 static int w_set(hwc_composer_device_1_t *dev, size_t numDisplays, void **displays) {
     hwc_wrapper_dev_t *w = (hwc_wrapper_dev_t *)dev;
+    sanitize_displays(numDisplays, displays);
     return w->real->set ? w->real->set(w->real, numDisplays, displays) : 0;
 }
 
