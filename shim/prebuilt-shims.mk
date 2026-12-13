@@ -13,3 +13,8 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_SHIM_PREBUILT_DIR)/lib/hw/lights.mt6735.so:system/lib/hw/lights.mt6735.so \
     $(LOCAL_SHIM_PREBUILT_DIR)/lib/hw/power.mt6735.so:system/lib/hw/power.mt6735.so
 endif
+
+ifneq ($(wildcard $(LOCAL_SHIM_PREBUILT_DIR)/charger),)
+PRODUCT_COPY_FILES += \
+    $(LOCAL_SHIM_PREBUILT_DIR)/charger:root/charger
+endif

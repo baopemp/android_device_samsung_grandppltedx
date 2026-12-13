@@ -36,8 +36,7 @@ jobs:
           sudo apt-get install -y -qq gcc-arm-linux-gnueabi
           bash "${{ github.workspace }}/tools/build_shims.sh" "${{ github.workspace }}/shim/prebuilt"
 
-      - name: Prebuild boot_trampoline init binaries (when build_dual_boot is true)
-        if: ${{ inputs.build_dual_boot == true }}
+      - name: Build native mtk_charger and optional boot_trampoline binaries
         run: |
           NDK_CLANG=$(find /usr/local/lib/android/sdk/ndk -name "armv7a-linux-androideabi21-clang" | sort | tail -n 1)
           if [ -z "$NDK_CLANG" ]; then
@@ -45,13 +44,21 @@ jobs:
             exit 1
           fi
           NDK_STRIP="$(dirname "$NDK_CLANG")/llvm-strip"
-          mkdir -p "${{ github.workspace }}/trampoline_bins"
-          for src in trampoline_init dual_init mtk_charger; do
-            "$NDK_CLANG" -static -O3 -Wall -Wextra -Wl,--wrap=madvise \
-              "${{ github.workspace }}/tools/boot_trampoline/${src}.c" \
-              -o "${{ github.workspace }}/trampoline_bins/${src}" -lz
-            "$NDK_STRIP" "${{ github.workspace }}/trampoline_bins/${src}"
-          done
+          mkdir -p "${{ github.workspace }}/trampoline_bins" "${{ github.workspace }}/shim/prebuilt"
+          "$NDK_CLANG" -static -O3 -Wall -Wextra -Wl,--wrap=madvise \
+            "${{ github.workspace }}/tools/boot_trampoline/mtk_charger.c" \
+            -o "${{ github.workspace }}/trampoline_bins/mtk_charger"
+          "$NDK_STRIP" "${{ github.workspace }}/trampoline_bins/mtk_charger"
+          cp "${{ github.workspace }}/trampoline_bins/mtk_charger" "${{ github.workspace }}/shim/prebuilt/charger"
+          chmod 0755 "${{ github.workspace }}/shim/prebuilt/charger"
+          if [ "${{ inputs.build_dual_boot }}" = "true" ]; then
+            for src in trampoline_init dual_init; do
+              "$NDK_CLANG" -static -O3 -Wall -Wextra -Wl,--wrap=madvise \
+                "${{ github.workspace }}/tools/boot_trampoline/${src}.c" \
+                -o "${{ github.workspace }}/trampoline_bins/${src}" -lz
+              "$NDK_STRIP" "${{ github.workspace }}/trampoline_bins/${src}"
+            done
+          fi
 
       - name: Maximize runner disk space
         run: |

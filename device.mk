@@ -47,9 +47,7 @@ PRODUCT_PACKAGES += \
     wpa_cli \
     hostapd \
     SpiritF \
-    Torch \
-    charger \
-    charger_res_images
+    Torch
 
 $(call inherit-product, $(LOCAL_PATH)/proprietary/proprietary-blobs.mk)
 $(call inherit-product, $(LOCAL_PATH)/shim/prebuilt-shims.mk)

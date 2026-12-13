@@ -186,14 +186,12 @@ int main(void) {
         closedir(dir);
     }
 
-    (void)ioctl(fb_fd, FBIOBLANK, FB_BLANK_POWERDOWN);
-    usleep(50000);
-    (void)ioctl(fb_fd, FBIOBLANK, FB_BLANK_UNBLANK);
     write_str_file("/sys/class/graphics/fb0/blank", "0");
     write_str_file("/sys/class/leds/lcd-backlight/brightness", "128");
 
     int screen_on = 1;
-    int64_t screen_off_at = now_ms() + 8000;
+    int64_t boot_grace_until = now_ms() + 10000;
+    int64_t screen_off_at = now_ms() + 10000;
     int64_t next_draw = 0;
     int64_t pwr_down_at = 0;
     int64_t unplug_at = 0;
@@ -202,9 +200,9 @@ int main(void) {
     for (;;) {
         int64_t now = now_ms();
 
-        if (!is_charger_online()) {
+        if (now >= boot_grace_until && !is_charger_online()) {
             if (unplug_at == 0) {
-                unplug_at = now + 2000;
+                unplug_at = now + 3000;
             } else if (now >= unplug_at) {
                 sync();
                 syscall(__NR_reboot, LINUX_REBOOT_MAGIC1, LINUX_REBOOT_MAGIC2,
@@ -234,7 +232,7 @@ int main(void) {
             draw_battery(active, stride, w, h, cap, anim_step++);
             vi.xoffset = 0;
             vi.yoffset = page * h;
-            vi.activate = FB_ACTIVATE_FORCE;
+            vi.activate = FB_ACTIVATE_NOW;
             (void)ioctl(fb_fd, FBIOPAN_DISPLAY, &vi);
             next_draw = now + 700;
         }
@@ -245,7 +243,8 @@ int main(void) {
                 if (pfds[i].revents & POLLIN) {
                     struct input_event ev;
                     while (read(pfds[i].fd, &ev, sizeof(ev)) == sizeof(ev)) {
-                        if (ev.type == EV_KEY && (ev.code == KEY_POWER || ev.code == KEY_HOME)) {
+                        if (ev.type == EV_KEY &&
+                            (ev.code == KEY_POWER || ev.code == KEY_HOME || ev.code == KEY_HOMEPAGE)) {
                             if (ev.value == 1) {
                                 if (ev.code == KEY_POWER) pwr_down_at = now_ms();
                                 if (!screen_on) {

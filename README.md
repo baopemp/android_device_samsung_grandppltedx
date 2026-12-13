@@ -2,8 +2,6 @@
 
 Unofficial LineageOS 11.0 (Android 4.4.4 KitKat) device tree and builds for the Samsung Galaxy J2 Prime / Grand Prime Plus (SM-G532G, MT6737T).
 
-Known issue: Offline charging (plugging in a charger while the phone is turned off) currently freezes on the splash screen. If this happens, pull the battery, put it back in, and turn the phone on normally.
-
 ## What Works
 
 | Feature | Status | Notes |
@@ -17,7 +15,7 @@ Known issue: Offline charging (plugging in a charger while the phone is turned o
 | Calls and Mobile Data | Working | Dual-SIM calling, SMS, and 3G/4G LTE data (no VoLTE) |
 | FM Radio and DRM | Working | SpiritF FM radio (headset and speaker), Widevine L3 and ClearKey DRM |
 | Storage and Hardware Keys | Working | Internal storage, microSD, USB OTG, MTP/PTP, and physical keys |
-| Offline Charging | Broken | Freezes at the splash screen when charging powered off |
+| Offline Charging | Working | Native animated battery percentage display (Power or Home wakes, hold Power to boot) |
 
 ## Downloads
 
