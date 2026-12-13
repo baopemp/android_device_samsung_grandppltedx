@@ -345,7 +345,7 @@ def main():
         make_cpio(
             [
                 ("init", 0o100755, open(tramp_bin, "rb").read()),
-                ("boot_cm11.cpio.gz", 0o100644, cm_gz),
+                ("charger", 0o100755, mtk_chg_bytes),
             ]
         ),
         compresslevel=9,
