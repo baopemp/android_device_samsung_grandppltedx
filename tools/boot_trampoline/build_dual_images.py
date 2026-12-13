@@ -207,20 +207,30 @@ def pack_bootimg(template_hdr, kernel, ramdisk, name_16, cmdline_b, out_path, se
     return img
 
 
-def transform_cm11(name, data):
-    if name == "init.mt6735.rc" and b"on charger" not in data:
-        marker = b"service charger /charger"
-        if marker in data:
-            chg_block = (
-                b"on charger\n"
-                b"    chmod 0666 /dev/graphics/fb0\n"
-                b"    chmod 0666 /sys/class/leds/lcd-backlight/brightness\n"
-                b"    write /sys/class/graphics/fb0/blank 0\n"
-                b"    write /sys/class/leds/lcd-backlight/brightness 128\n"
-                b"    class_start charger\n\n"
+def make_transform_cm11(mtk_charger_bytes=None):
+    def transform_cm11(name, data):
+        if name == "charger" and mtk_charger_bytes is not None:
+            return mtk_charger_bytes
+        if name == "init.rc":
+            data = data.replace(
+                b"on charger\n    class_start charger\n",
+                b"on charger\n    mkdir /dev/charger_ready 0755\n",
             )
-            data = data.replace(marker, chg_block + marker, 1)
-    return data
+            return data
+        if name == "init.mt6735.rc" and b"on charger" not in data:
+            marker = b"service charger /charger"
+            if marker in data:
+                chg_block = (
+                    b"on charger\n"
+                    b"    chmod 0666 /dev/graphics/fb0\n"
+                    b"    chmod 0666 /sys/class/leds/lcd-backlight/brightness\n"
+                    b"    write /sys/class/graphics/fb0/blank 0\n"
+                    b"    write /sys/class/leds/lcd-backlight/brightness 128\n"
+                    b"    class_start charger\n\n"
+                )
+                data = data.replace(marker, chg_block + marker, 1)
+        return data
+    return transform_cm11
 
 
 def transform_twrp(name, data):
@@ -300,8 +310,9 @@ def main():
     if args.prebuilt_bins:
         tramp_bin = os.path.join(args.prebuilt_bins, "trampoline_init")
         dual_bin = os.path.join(args.prebuilt_bins, "dual_init")
-        if not (os.path.isfile(tramp_bin) and os.path.isfile(dual_bin)):
-            raise FileNotFoundError(f"Missing prebuilt init binaries in {args.prebuilt_bins}")
+        chg_bin = os.path.join(args.prebuilt_bins, "mtk_charger")
+        if not (os.path.isfile(tramp_bin) and os.path.isfile(dual_bin) and os.path.isfile(chg_bin)):
+            raise FileNotFoundError(f"Missing prebuilt init/charger binaries in {args.prebuilt_bins}")
     else:
         if not args.ndk_bin:
             raise ValueError("Specify either --ndk-bin or --prebuilt-bins")
@@ -309,14 +320,17 @@ def main():
         strip_bin = find_tool(args.ndk_bin, "llvm-strip")
         tramp_bin = os.path.join(args.out_dir, "trampoline_init")
         dual_bin = os.path.join(args.out_dir, "dual_init")
+        chg_bin = os.path.join(args.out_dir, "mtk_charger")
         compile_bin(clang, strip_bin, os.path.join(src_dir, "trampoline_init.c"), tramp_bin, ["-lz"])
         compile_bin(clang, strip_bin, os.path.join(src_dir, "dual_init.c"), dual_bin, ["-lz"])
+        compile_bin(clang, strip_bin, os.path.join(src_dir, "mtk_charger.c"), chg_bin, [])
 
     cm11_img = read_img_or_tar(args.cm11_boot, ("boot.img",))
     _pcm, hdr_cm, kernel_cm, rd_cm_comp, _second_cm, _dt_cm = parse_bootimg(cm11_img)
     ramdisk_cm_raw = gzip.decompress(rd_cm_comp)
 
-    cm_gz = gzip.compress(parse_and_filter_cpio(ramdisk_cm_raw, None, transform_cm11), compresslevel=9)
+    mtk_chg_bytes = open(chg_bin, "rb").read()
+    cm_gz = gzip.compress(parse_and_filter_cpio(ramdisk_cm_raw, None, make_transform_cm11(mtk_chg_bytes)), compresslevel=9)
     tw_gz = gzip.compress(parse_and_filter_cpio(ramdisk_tw_raw, drop_twrp, transform_twrp), compresslevel=9)
 
     tramp_gz = gzip.compress(
