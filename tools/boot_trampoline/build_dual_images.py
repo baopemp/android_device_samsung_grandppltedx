@@ -217,18 +217,26 @@ def make_transform_cm11(mtk_charger_bytes=None):
                 b"on charger\n    mkdir /dev/charger_ready 0755\n",
             )
             return data
-        if name == "init.mt6735.rc" and b"on charger" not in data:
-            marker = b"service charger /charger"
-            if marker in data:
-                chg_block = (
-                    b"on charger\n"
-                    b"    chmod 0666 /dev/graphics/fb0\n"
-                    b"    chmod 0666 /sys/class/leds/lcd-backlight/brightness\n"
-                    b"    write /sys/class/graphics/fb0/blank 0\n"
-                    b"    write /sys/class/leds/lcd-backlight/brightness 128\n"
-                    b"    class_start charger\n\n"
+        if name == "init.mt6735.rc":
+            if b"class_start charger" in data:
+                data = data.replace(b"class_start charger", b"start charger")
+            if b"service charger /charger\n    class charger\n" in data:
+                data = data.replace(
+                    b"service charger /charger\n    class charger\n",
+                    b"service charger /charger\n    user root\n    group root\n    disabled\n",
                 )
-                data = data.replace(marker, chg_block + marker, 1)
+            elif b"on charger" not in data:
+                marker = b"service charger /charger"
+                if marker in data:
+                    chg_block = (
+                        b"on charger\n"
+                        b"    chmod 0666 /dev/graphics/fb0\n"
+                        b"    chmod 0666 /sys/class/leds/lcd-backlight/brightness\n"
+                        b"    write /sys/class/graphics/fb0/blank 0\n"
+                        b"    write /sys/class/leds/lcd-backlight/brightness 128\n"
+                        b"    start charger\n\n"
+                    )
+                    data = data.replace(marker, chg_block + marker, 1)
         return data
     return transform_cm11
 
