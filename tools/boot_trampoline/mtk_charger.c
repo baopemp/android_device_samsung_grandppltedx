@@ -16,7 +16,7 @@
 
 #define LINUX_REBOOT_MAGIC1 0xfee1dead
 #define LINUX_REBOOT_MAGIC2 672274793
-#define LINUX_REBOOT_CMD_RESTART 0x01234567
+#define LINUX_REBOOT_CMD_RESTART2 0xa1b2c3d4
 #define LINUX_REBOOT_CMD_POWER_OFF 0x4321fedc
 
 extern int __real_madvise(void *addr, size_t length, int advice);
@@ -213,9 +213,34 @@ int main(void) {
         }
 
         if (pwr_down_at > 0 && now - pwr_down_at >= 1500) {
+            write_str_file("/sys/class/leds/lcd-backlight/brightness", "0");
+            if (fb_mem) {
+                munmap(fb_mem, fi.smem_len);
+                fb_mem = NULL;
+            }
+            if (fb_fd >= 0) {
+                close(fb_fd);
+                fb_fd = -1;
+            }
+            int64_t wait_rel = now_ms() + 2000;
+            while (pwr_down_at > 0 && now_ms() < wait_rel) {
+                int r = poll(pfds, (nfds_t)npfds, 50);
+                if (r > 0) {
+                    for (int i = 0; i < npfds; i++) {
+                        if (pfds[i].revents & POLLIN) {
+                            struct input_event ev;
+                            while (read(pfds[i].fd, &ev, sizeof(ev)) == sizeof(ev)) {
+                                if (ev.type == EV_KEY && ev.code == KEY_POWER && ev.value == 0) {
+                                    pwr_down_at = 0;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             sync();
             syscall(__NR_reboot, LINUX_REBOOT_MAGIC1, LINUX_REBOOT_MAGIC2,
-                    LINUX_REBOOT_CMD_RESTART, NULL);
+                    LINUX_REBOOT_CMD_RESTART2, "");
             for (;;) sleep(1);
         }
 
