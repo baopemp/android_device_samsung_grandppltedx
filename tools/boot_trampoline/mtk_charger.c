@@ -47,7 +47,6 @@ static void write_str_file(const char *path, const char *val) {
 static int is_charger_online(void) {
     if (read_int_file("/sys/class/power_supply/usb/online", 0) > 0) return 1;
     if (read_int_file("/sys/class/power_supply/ac/online", 0) > 0) return 1;
-    if (read_int_file("/sys/class/power_supply/s2mu005-charger/online", 0) > 0) return 1;
     return 0;
 }
 
