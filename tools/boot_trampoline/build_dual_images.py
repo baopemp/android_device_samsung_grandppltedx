@@ -351,12 +351,14 @@ def main():
         compresslevel=9,
     )
     pack_bootimg(
-        hdr_cm,
+        hdr_tw,
         kernel_cm,
         tramp_gz,
         b"SRPPI01A000KU",
         b"bootopt=64S3,32N2,32N2 androidboot.selinux=permissive",
         os.path.join(args.out_dir, "boot_trampoline.img"),
+        second=second_tw,
+        dt=dt_tw,
     )
 
     dual_gz = gzip.compress(
@@ -370,12 +372,14 @@ def main():
         compresslevel=1,
     )
     dual_bytes = pack_bootimg(
-        hdr_cm,
+        hdr_tw,
         kernel_cm,
         dual_gz,
         b"SRPPI01A000RU",
         b"bootopt=64S3,32N2,32N2 androidboot.selinux=permissive",
         os.path.join(args.out_dir, "recovery_dual.img"),
+        second=second_tw,
+        dt=dt_tw,
     )
     write_odin_tar(os.path.join(args.out_dir, "recovery_dual.tar"), [("recovery.img", dual_bytes)])
 
