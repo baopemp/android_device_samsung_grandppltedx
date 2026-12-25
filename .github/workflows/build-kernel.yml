@@ -1,0 +1,78 @@
+name: Build Custom 3.18.140-baopemp Kernel (grandppltedx)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-kernel:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout device tree
+        uses: actions/checkout@v4
+
+      - name: Install kernel build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bc bison build-essential curl flex git liblz4-tool libssl-dev python3 xz-utils
+
+      - name: Fetch AOSP GCC 4.9 arm-linux-androideabi toolchain
+        run: |
+          mkdir -p "${{ github.workspace }}/tc"
+          curl -fsSL --retry 5 --retry-delay 5 \
+            "https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/+archive/android-7.1.0_r5.tar.gz" \
+            -o "${{ github.workspace }}/tc.tar.gz"
+          tar -xzf "${{ github.workspace }}/tc.tar.gz" -C "${{ github.workspace }}/tc"
+          rm -f "${{ github.workspace }}/tc.tar.gz"
+          "${{ github.workspace }}/tc/bin/arm-linux-androideabi-gcc" --version
+
+      - name: Clone grandppltedx 3.18.112 base and fetch upstream v3.18.140
+        run: |
+          git config --global user.name "baopemp"
+          git config --global user.email "baopemp@users.noreply.github.com"
+          KDIR="${{ github.workspace }}/kernel"
+          git clone --single-branch --branch lineage-16.0-treble --depth 400 \
+            https://github.com/almondnguyen/android_kernel_samsung_grandppltedx.git "$KDIR"
+          git -C "$KDIR" fetch --filter=blob:none --no-tags --depth=3000 \
+            https://github.com/gregkh/linux.git refs/tags/v3.18.140:refs/tags/v3.18.140
+          git -C "$KDIR" merge-base HEAD v3.18.140
+
+      - name: Merge v3.18.140, apply baopemp customizations, and configure defconfig
+        run: |
+          python3 "${{ github.workspace }}/tools/build_baopemp_kernel.py" \
+            "${{ github.workspace }}/kernel" \
+            "${{ github.workspace }}/tc/bin/arm-linux-androideabi-"
+
+      - name: Compile 3.18.140-baopemp zImage
+        run: |
+          cd "${{ github.workspace }}/kernel"
+          export ARCH=arm
+          export CROSS_COMPILE="${{ github.workspace }}/tc/bin/arm-linux-androideabi-"
+          export KBUILD_BUILD_USER=baopemp
+          export KBUILD_BUILD_HOST=grandppltedx
+          make -j$(nproc) zImage
+          ls -lh arch/arm/boot/zImage
+
+      - name: Verify compiled zImage markers and package output
+        run: |
+          OUT="${{ github.workspace }}/kernel_out"
+          mkdir -p "$OUT"
+          cp "${{ github.workspace }}/kernel/arch/arm/boot/zImage" "$OUT/zImage"
+          cp "${{ github.workspace }}/kernel/.config" "$OUT/config"
+          strings "${{ github.workspace }}/kernel/vmlinux" | grep -m1 "Linux version" | tee "$OUT/build_info.txt"
+          python3 - "${{ github.workspace }}/kernel/vmlinux" <<'PYEOF'
+          import sys
+          v = open(sys.argv[1], "rb").read()
+          for m in [b"3.18.140-baopemp", b"baopemp@grandppltedx", b"logger_aio_write", b"zram", b"mali-r18p0", b"s2mu005", b"mtkfb", b"wmtWifi"]:
+              c = v.count(m)
+              print(f"marker {m.decode()}: {c}")
+              assert c > 0, f"Missing expected marker {m}"
+          PYEOF
+
+      - name: Upload 3.18.140-baopemp kernel artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-3.18.140-baopemp
+          path: kernel_out/*
+          if-no-files-found: error
