@@ -287,6 +287,38 @@ static int read_rssi(char *buf, size_t buf_len) {
     return (n > 0 && (size_t)n < buf_len) ? n : 0;
 }
 
+static int set_iface_up(const char *ifname, int up) {
+    int sock;
+    struct ifreq ifr;
+
+    if (!ifname || if_nametoindex(ifname) == 0) {
+        return -ENODEV;
+    }
+    sock = socket(AF_INET, SOCK_DGRAM, 0);
+    if (sock < 0) {
+        return -errno;
+    }
+    memset(&ifr, 0, sizeof(ifr));
+    snprintf(ifr.ifr_name, sizeof(ifr.ifr_name), "%s", ifname);
+    if (ioctl(sock, SIOCGIFFLAGS, &ifr) < 0) {
+        int err = -errno;
+        close(sock);
+        return err;
+    }
+    if (up) {
+        ifr.ifr_flags |= IFF_UP;
+    } else {
+        ifr.ifr_flags &= ~IFF_UP;
+    }
+    if (ioctl(sock, SIOCSIFFLAGS, &ifr) < 0) {
+        int err = -errno;
+        close(sock);
+        return err;
+    }
+    close(sock);
+    return 0;
+}
+
 int wpa_driver_nl80211_driver_cmd(void *priv, char *cmd, char *buf, size_t buf_len) {
     (void)priv;
     if (!cmd) {
@@ -295,31 +327,36 @@ int wpa_driver_nl80211_driver_cmd(void *priv, char *cmd, char *buf, size_t buf_l
     if (buf && buf_len > 0) {
         buf[0] = '\0';
     }
-    ensure_wowlan_enabled(0);
-    if (strcasecmp(cmd, "START") == 0) {
+    if (strcasecmp(cmd, "STOP") == 0) {
+        set_iface_up("wlan0", 0);
+    } else if (strcasecmp(cmd, "START") == 0) {
+        set_iface_up("wlan0", 1);
         ensure_wowlan_enabled(1);
-    } else if (strcasecmp(cmd, "MACADDR") == 0) {
-        ensure_wowlan_enabled(1);
-        return read_macaddr(buf, buf_len);
-    } else if (strncasecmp(cmd, "RSSI", 4) == 0) {
-        return read_rssi(buf, buf_len);
-    } else if (strcasecmp(cmd, "LINKSPEED") == 0) {
-        int n;
-        if (!buf || buf_len == 0) {
-            return 0;
-        }
-        n = snprintf(buf, buf_len, "LinkSpeed 72\n");
-        return (n > 0 && (size_t)n < buf_len) ? n : 0;
-    } else if (strncasecmp(cmd, "SETSUSPENDMODE ", 15) == 0 ||
-               strncasecmp(cmd, "SETSUSPENDOPT ", 14) == 0) {
-        const char *arg = (strncasecmp(cmd, "SETSUSPENDMODE ", 15) == 0) ? (cmd + 15) : (cmd + 14);
-        int enable = atoi(arg) ? 1 : 0;
-        char kcmd[32];
-        if (enable) {
+    } else {
+        ensure_wowlan_enabled(0);
+        if (strcasecmp(cmd, "MACADDR") == 0) {
             ensure_wowlan_enabled(1);
+            return read_macaddr(buf, buf_len);
+        } else if (strncasecmp(cmd, "RSSI", 4) == 0) {
+            return read_rssi(buf, buf_len);
+        } else if (strcasecmp(cmd, "LINKSPEED") == 0) {
+            int n;
+            if (!buf || buf_len == 0) {
+                return 0;
+            }
+            n = snprintf(buf, buf_len, "LinkSpeed 72\n");
+            return (n > 0 && (size_t)n < buf_len) ? n : 0;
+        } else if (strncasecmp(cmd, "SETSUSPENDMODE ", 15) == 0 ||
+                   strncasecmp(cmd, "SETSUSPENDOPT ", 14) == 0) {
+            const char *arg = (strncasecmp(cmd, "SETSUSPENDMODE ", 15) == 0) ? (cmd + 15) : (cmd + 14);
+            int enable = atoi(arg) ? 1 : 0;
+            char kcmd[32];
+            if (enable) {
+                ensure_wowlan_enabled(1);
+            }
+            snprintf(kcmd, sizeof(kcmd), "SETSUSPENDMODE %d", enable);
+            send_mtk_priv_cmd("wlan0", kcmd);
         }
-        snprintf(kcmd, sizeof(kcmd), "SETSUSPENDMODE %d", enable);
-        send_mtk_priv_cmd("wlan0", kcmd);
     }
     if (buf && buf_len > 2) {
         int n = snprintf(buf, buf_len, "OK");
