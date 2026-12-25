@@ -377,6 +377,21 @@ def apply_baopemp_patches(kdir):
         "mali_fmode_unsigned_offset",
     )
 
+    # 6. Restore full MT6737T 1.443 GHz OPP table (CPU_LEVEL_3) instead of 1.300 GHz cap
+    mt_cpufreq = os.path.join(kdir, "drivers/misc/mediatek/base/power/mt6735/mt_cpufreq.c")
+    with open(mt_cpufreq, "r", encoding="utf-8", errors="surrogateescape") as f:
+        cf_txt = f.read()
+    m_cap = re.search(
+        r"(case 0x41:\n\t\tcase 0x42:\n\t\tcase 0x43:\n\t\t\treturn )CPU_LEVEL_1;([ \t]*/\*[^\n]*\*/\n)",
+        cf_txt,
+    )
+    if not m_cap:
+        raise RuntimeError("[mt_cpufreq_1443] expected 1.3GHz cap anchor not found in mt_cpufreq.c")
+    cf_txt = cf_txt[: m_cap.start()] + m_cap.group(1) + "CPU_LEVEL_3;\t/* 37T: 1.443G */\n" + cf_txt[m_cap.end() :]
+    with open(mt_cpufreq, "w", encoding="utf-8", errors="surrogateescape", newline="\n") as f:
+        f.write(cf_txt)
+    print("Restored MT6737T 1.443 GHz CPU_LEVEL_3 OPP table in mt_cpufreq.c")
+
     # Keep version string clean without trailing '+'
     with open(os.path.join(kdir, ".scmversion"), "w", encoding="utf-8") as f:
         f.write("")
