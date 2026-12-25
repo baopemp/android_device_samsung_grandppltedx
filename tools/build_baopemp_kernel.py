@@ -375,7 +375,6 @@ def configure_defconfig(kdir, tc_prefix):
         "--disable", "AUDIT_TREE",
         "--disable", "SCHED_DEBUG",
         "--disable", "DEBUG_INFO",
-        "--disable", "SDFAT_DEBUG",
         "--disable", "SDFAT_DBG_MSG",
     ]
     subprocess.run(cfg + opts, cwd=kdir, check=True)
