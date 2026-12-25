@@ -34,8 +34,8 @@ jobs:
           KDIR="${{ github.workspace }}/kernel_src"
           git clone --single-branch --branch lineage-16.0-treble --depth 400 \
             https://github.com/almondnguyen/android_kernel_samsung_grandppltedx.git "$KDIR"
-          git -C "$KDIR" fetch --filter=blob:none --no-tags --depth=3000 \
-            https://github.com/gregkh/linux.git refs/tags/v3.18.140:refs/tags/v3.18.140
+          git -C "$KDIR" remote add linux-stable https://github.com/gregkh/linux.git
+          git -C "$KDIR" fetch --no-tags --depth=2500 linux-stable refs/tags/v3.18.140:refs/tags/v3.18.140
           git -C "$KDIR" merge-base HEAD v3.18.140
 
       - name: Merge v3.18.140, apply baopemp customizations, and configure defconfig

@@ -68,6 +68,8 @@ def merge_v3_18_140(kdir):
     print(res.stdout)
     if res.stderr:
         print(res.stderr)
+    if res.returncode not in (0, 1):
+        raise RuntimeError(f"git merge v3.18.140 failed fatally with exit code {res.returncode}")
 
     # Remove unrelated board DTS / defconfig files deleted in HEAD
     for rel in DELETED_OTHER_BOARD_PATHS:
