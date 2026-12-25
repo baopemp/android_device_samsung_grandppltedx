@@ -51,7 +51,7 @@ jobs:
           export CROSS_COMPILE="${{ github.workspace }}/tc/bin/arm-linux-androideabi-"
           export KBUILD_BUILD_USER=baopemp
           export KBUILD_BUILD_HOST=grandppltedx
-          make -j$(nproc) zImage
+          make -j$(nproc) ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" zImage
           ls -lh arch/arm/boot/zImage
 
       - name: Verify compiled zImage markers and package output

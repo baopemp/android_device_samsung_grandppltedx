@@ -329,6 +329,7 @@ def configure_defconfig(kdir, tc_prefix):
     cfg = [os.path.join(kdir, "scripts", "config"), "--file", os.path.join(kdir, ".config")]
     opts = [
         # Identity and live /proc/config.gz introspection
+        "--set-str", "CROSS_COMPILE", "",
         "--set-str", "LOCALVERSION", "-baopemp",
         "--disable", "LOCALVERSION_AUTO",
         "--enable", "IKCONFIG",
