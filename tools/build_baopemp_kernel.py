@@ -363,6 +363,20 @@ def apply_baopemp_patches(kdir):
         "interactive_io_is_busy",
     )
 
+    # 5. Allow Mali Midgard 32-bit GPU VA cookies (pgoff >= 0x100000) past Linux 3.18.105+ file_mmap_ok() EOVERFLOW
+    mali_core = os.path.join(
+        kdir,
+        "drivers/misc/mediatek/gpu/gpu_mali/mali_midgard/mali-r18p0/"
+        "drivers/gpu/arm/midgard/mali_kbase_core_linux.c",
+    )
+    replace_exact(
+        mali_core,
+        "\tfilp->private_data = kctx;\n\tkctx->filp = filp;\n",
+        "\tfilp->f_mode |= FMODE_UNSIGNED_OFFSET;\n"
+        "\tfilp->private_data = kctx;\n\tkctx->filp = filp;\n",
+        "mali_fmode_unsigned_offset",
+    )
+
     # Keep version string clean without trailing '+'
     with open(os.path.join(kdir, ".scmversion"), "w", encoding="utf-8") as f:
         f.write("")
