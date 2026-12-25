@@ -17,6 +17,7 @@ Unofficial LineageOS 11.0 (Android 4.4.4 KitKat) device tree and builds for the 
 | Storage and Keys | Working | Internal storage, microSD, USB OTG, MTP/PTP, and all physical buttons |
 | Offline Charging | Working | Animated battery percentage screen (Power or Home wakes, unplug powers off, hold Power to boot) |
 | Modern TLS and Timezones | Working | System-wide TLS 1.3 (Conscrypt/BoringSSL), updated Mozilla root CA certificates, and 2026c timezone data |
+| Custom Kernel | Working | Linux 3.18.140-baopemp with native logcat, 4-stream LZ4 ZRAM, deadline I/O, westwood + FQ-CoDel, and NEON crypto |
 
 ## Downloads
 
@@ -63,4 +64,4 @@ To return to Samsung's original partition sizes later, flash `pgpt_stock_restore
 
 ## Building
 
-Run the GitHub Actions workflow named Build LineageOS 11.0 (KitKat) for grandppltedx from the Actions tab. Turn on the `build_dual_boot` option when you also want the workflow to package the patched TWRP, dual recovery, trampoline boot image, and Odin tar files.
+Run the GitHub Actions workflow named Build LineageOS 11.0 (KitKat) for grandppltedx from the Actions tab. Turn on the `build_dual_boot` option when you also want the workflow to package the patched TWRP, dual recovery, trampoline boot image, and Odin tar files. To rebuild the standalone `3.18.140-baopemp` kernel image, run the Build Custom 3.18.140-baopemp Kernel workflow.
