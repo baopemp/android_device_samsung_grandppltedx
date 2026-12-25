@@ -522,62 +522,6 @@ int android_setsocknetwork(uint32_t netId, int fd) {
     return 0;
 }
 
-typedef long (*ssl_ctrl_fn)(void *, int, long, void *);
-typedef void (*bio_flags_fn)(void *, int);
-
-static ssl_ctrl_fn get_ssl_sym(const char *lib, const char *name) {
-    void *h = dlopen(lib, 0);
-    return h ? (ssl_ctrl_fn)dlsym(h, name) : 0;
-}
-
-long SSL_session_reused(void *ssl) {
-    static ssl_ctrl_fn fn = 0;
-    if (!fn) fn = get_ssl_sym("libssl.so", "SSL_ctrl");
-    return fn ? fn(ssl, 8, 0, 0) : 0;
-}
-
-long SSL_set_tlsext_host_name(void *ssl, const char *name) {
-    static ssl_ctrl_fn fn = 0;
-    if (!fn) fn = get_ssl_sym("libssl.so", "SSL_ctrl");
-    return fn ? fn(ssl, 55, 0, (void *)name) : 0;
-}
-
-uint32_t SSL_CTX_set_options(void *ctx, uint32_t op) {
-    static ssl_ctrl_fn fn = 0;
-    if (!fn) fn = get_ssl_sym("libssl.so", "SSL_CTX_ctrl");
-    return fn ? (uint32_t)fn(ctx, 32, (long)op, 0) : 0;
-}
-
-long SSL_CTX_set_session_cache_mode(void *ctx, long m) {
-    static ssl_ctrl_fn fn = 0;
-    if (!fn) fn = get_ssl_sym("libssl.so", "SSL_CTX_ctrl");
-    return fn ? fn(ctx, 44, m, 0) : 0;
-}
-
-long BIO_get_mem_ptr(void *b, void *pp) {
-    static ssl_ctrl_fn fn = 0;
-    if (!fn) fn = get_ssl_sym("libcrypto.so", "BIO_ctrl");
-    return fn ? fn(b, 115, 0, pp) : 0;
-}
-
-void BIO_clear_retry_flags(void *b) {
-    static bio_flags_fn fn = 0;
-    if (!fn) {
-        void *h = dlopen("libcrypto.so", 0);
-        if (h) fn = (bio_flags_fn)dlsym(h, "BIO_clear_flags");
-    }
-    if (fn) fn(b, 0x0F);
-}
-
-void BIO_set_retry_read(void *b) {
-    static bio_flags_fn fn = 0;
-    if (!fn) {
-        void *h = dlopen("libcrypto.so", 0);
-        if (h) fn = (bio_flags_fn)dlsym(h, "BIO_set_flags");
-    }
-    if (fn) fn(b, 0x09);
-}
-
 void __FD_SET_chk(int fd, void *set, size_t set_size) {
     (void)set_size;
     if (fd >= 0 && fd < 1024 && set) {
