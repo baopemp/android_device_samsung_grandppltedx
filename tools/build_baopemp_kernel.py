@@ -77,13 +77,8 @@ def merge_v3_18_140(kdir):
         if os.path.exists(full):
             run(["git", "rm", "-f", "--ignore-unmatch", rel], cwd=kdir, check=False)
 
-    # Take theirs for unused arm64, identical sync.c, and configfs export
-    for rel in (
-        "arch/arm64/mm/init.c",
-        "drivers/staging/android/sync.c",
-        "drivers/usb/gadget/configfs.c",
-        "drivers/staging/android/ion/ion_heap.c",
-    ):
+    # Take theirs ONLY for unused arm64
+    for rel in ("arch/arm64/mm/init.c",):
         run(["git", "checkout", "--theirs", "--", rel], cwd=kdir)
         run(["git", "add", "--", rel], cwd=kdir)
 
@@ -97,7 +92,63 @@ def merge_v3_18_140(kdir):
         run(["git", "checkout", "--ours", "--", rel], cwd=kdir)
         run(["git", "add", "--", rel], cwd=kdir)
 
-    # Surgical dual-keep conflict resolutions
+    # Surgical in-place conflict resolutions preserving all MediaTek/Samsung vendor code
+    p = os.path.join(kdir, "drivers/staging/android/ion/ion_heap.c")
+    replace_conflict_hunk(
+        p,
+        "\tif (!pages) {\n"
+        "\t\tIONMSG(\"%s vmalloc failed pages is null.\\n\", __func__);\n"
+        "\t\treturn NULL;\n"
+        "\t}\n",
+        "\tif (!pages)\n"
+        "\t\treturn ERR_PTR(-ENOMEM);\n",
+        "\tif (!pages) {\n"
+        "\t\tIONMSG(\"%s vmalloc failed pages is null.\\n\", __func__);\n"
+        "\t\treturn ERR_PTR(-ENOMEM);\n"
+        "\t}\n",
+        "ion_heap_vmalloc_enomem",
+    )
+    run(["git", "add", "--", "drivers/staging/android/ion/ion_heap.c"], cwd=kdir)
+
+    p = os.path.join(kdir, "drivers/staging/android/sync.c")
+    replace_conflict_hunk(
+        p,
+        "\tint i; // Google Patch 4f4f7cc\n\n"
+        "\tfor (i = 0; i < fence->num_fences; ++i) {\n"
+        "\t\tfence_remove_callback(fence->cbs[i].sync_pt, &fence->cbs[i].cb); // Google Patch 4f4f7cc\n",
+        "\tint i;\n\n"
+        "\tfor (i = 0; i < fence->num_fences; ++i) {\n"
+        "\t\tfence_remove_callback(fence->cbs[i].sync_pt, &fence->cbs[i].cb);\n",
+        "\tint i;\n\n"
+        "\tfor (i = 0; i < fence->num_fences; ++i) {\n"
+        "\t\tfence_remove_callback(fence->cbs[i].sync_pt, &fence->cbs[i].cb);\n",
+        "sync_fence_free",
+    )
+    run(["git", "add", "--", "drivers/staging/android/sync.c"], cwd=kdir)
+
+    p = os.path.join(kdir, "drivers/usb/gadget/configfs.c")
+    replace_conflict_hunk(
+        p,
+        "",
+        "void unregister_gadget_item(struct config_item *item)\n"
+        "{\n"
+        "\tstruct gadget_info *gi = to_gadget_info(item);\n\n"
+        "\tmutex_lock(&gi->lock);\n"
+        "\tunregister_gadget(gi);\n"
+        "\tmutex_unlock(&gi->lock);\n"
+        "}\n"
+        "EXPORT_SYMBOL_GPL(unregister_gadget_item);\n\n",
+        "void unregister_gadget_item(struct config_item *item)\n"
+        "{\n"
+        "\tstruct gadget_info *gi = to_gadget_info(item);\n\n"
+        "\tmutex_lock(&gi->lock);\n"
+        "\tunregister_gadget(gi);\n"
+        "\tmutex_unlock(&gi->lock);\n"
+        "}\n"
+        "EXPORT_SYMBOL_GPL(unregister_gadget_item);\n\n",
+        "configfs_unregister_gadget_item",
+    )
+    run(["git", "add", "--", "drivers/usb/gadget/configfs.c"], cwd=kdir)
     p = os.path.join(kdir, "drivers/base/power/main.c")
     replace_conflict_hunk(
         p,
@@ -334,10 +385,15 @@ def configure_defconfig(kdir, tc_prefix):
         "--disable", "LOCALVERSION_AUTO",
         "--enable", "IKCONFIG",
         "--enable", "IKCONFIG_PROC",
-        # KitKat CM-11.0 compatibility (32-bit binder + native /dev/log/*)
+        # KitKat CM-11.0 compatibility (32-bit binder, native /dev/log/*, kernel LMK, autosleep)
         "--enable", "ANDROID_BINDER_IPC_32BIT",
         "--set-str", "ANDROID_BINDER_DEVICES", "binder",
         "--enable", "ANDROID_LOGGER",
+        "--enable", "ANDROID_LOW_MEMORY_KILLER",
+        "--enable", "ANDROID_LOW_MEMORY_KILLER_AUTODETECT_OOM_ADJ_VALUES",
+        "--enable", "PM_AUTOSLEEP",
+        "--disable", "MTK_SERIAL",
+        "--disable", "MTK_SERIAL_CONSOLE",
         "--disable", "ANDROID_FSTAB_FAKE",
         "--enable", "SECURITY_SELINUX_ALWAYS_PERMISSIVE",
         "--disable", "SECURITY_SELINUX_ALWAYS_ENFORCE",
@@ -389,6 +445,8 @@ def configure_defconfig(kdir, tc_prefix):
         "CONFIG_ANDROID_BINDER_IPC_32BIT=y",
         'CONFIG_ANDROID_BINDER_DEVICES="binder"',
         "CONFIG_ANDROID_LOGGER=y",
+        "CONFIG_ANDROID_LOW_MEMORY_KILLER=y",
+        "CONFIG_PM_AUTOSLEEP=y",
         "CONFIG_ZRAM=y",
         "CONFIG_ZRAM_LZ4_COMPRESS=y",
         "CONFIG_KERNEL_GZIP=y",
