@@ -345,9 +345,9 @@ def configure_defconfig(kdir, tc_prefix):
         "--enable", "ZRAM",
         "--enable", "ZRAM_LZ4_COMPRESS",
         "--disable", "ZSM",
-        # Fast LZ4 kernel decompression
-        "--disable", "KERNEL_GZIP",
-        "--enable", "KERNEL_LZ4",
+        # GZIP kernel compression (keeps zImage ~7.1 MiB so dual-recovery fits under 16 MiB)
+        "--enable", "KERNEL_GZIP",
+        "--disable", "KERNEL_LZ4",
         # Flash-native eMMC I/O scheduler (deadline default)
         "--enable", "IOSCHED_NOOP",
         "--enable", "IOSCHED_DEADLINE",
@@ -391,7 +391,7 @@ def configure_defconfig(kdir, tc_prefix):
         "CONFIG_ANDROID_LOGGER=y",
         "CONFIG_ZRAM=y",
         "CONFIG_ZRAM_LZ4_COMPRESS=y",
-        "CONFIG_KERNEL_LZ4=y",
+        "CONFIG_KERNEL_GZIP=y",
         'CONFIG_DEFAULT_IOSCHED="deadline"',
         'CONFIG_DEFAULT_TCP_CONG="westwood"',
         "CONFIG_NET_SCH_FQ_CODEL=y",
