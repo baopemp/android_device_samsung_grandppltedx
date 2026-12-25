@@ -16,6 +16,7 @@ Unofficial LineageOS 11.0 (Android 4.4.4 KitKat) device tree and builds for the 
 | FM Radio and DRM | Working | SpiritF FM radio (headset and speaker), Widevine L3 and ClearKey DRM |
 | Storage and Keys | Working | Internal storage, microSD, USB OTG, MTP/PTP, and all physical buttons |
 | Offline Charging | Working | Animated battery percentage screen (Power or Home wakes, unplug powers off, hold Power to boot) |
+| Modern TLS and Timezones | Working | System-wide TLS 1.3 (Conscrypt/BoringSSL), updated Mozilla root CA certificates, and 2026c timezone data |
 
 ## Downloads
 

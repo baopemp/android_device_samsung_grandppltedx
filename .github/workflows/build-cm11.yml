@@ -87,6 +87,8 @@ jobs:
           mkdir -p "$DT_DST"
           rsync -a --exclude='.git' --exclude='.github' --exclude='cm11' --exclude='ccache' --exclude='trampoline_bins' --exclude='trampoline_out' "${{ github.workspace }}/" "$DT_DST/"
           python3 "$DT_DST/patches/apply_cm11_patches.py" "${{ github.workspace }}/cm11"
+          python3 "$DT_DST/tools/update_cacerts.py" "${{ github.workspace }}/cm11"
+          python3 "$DT_DST/tools/update_tzdata.py" "${{ github.workspace }}/cm11"
           df -h
 
       - name: Restore ccache

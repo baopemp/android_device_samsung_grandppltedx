@@ -143,6 +143,7 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PROP_DIR)/lib/libbt-vendor_mtk.so:system/lib/libbt-vendor_mtk.so \
     $(LOCAL_PROP_DIR)/lib/libbwc.so:system/lib/libbwc.so \
     $(LOCAL_PROP_DIR)/lib/libccci_util.so:system/lib/libccci_util.so \
+    $(LOCAL_PROP_DIR)/lib/libconscrypt_jni.so:system/lib/libconscrypt_jni.so \
     $(LOCAL_PROP_DIR)/lib/libcrypto-rename.so:system/lib/libcrypto-rename.so \
     $(LOCAL_PROP_DIR)/lib/libcustom_nvram.so:system/lib/libcustom_nvram.so \
     $(LOCAL_PROP_DIR)/lib/libcvsd_mtk.so:system/lib/libcvsd_mtk.so \

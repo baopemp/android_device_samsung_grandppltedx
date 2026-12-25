@@ -46,8 +46,11 @@ PRODUCT_PACKAGES += \
     wpa_supplicant \
     wpa_cli \
     hostapd \
+    conscrypt-modern \
     SpiritF \
     Torch
+
+PRODUCT_BOOT_JARS += conscrypt-modern
 
 $(call inherit-product, $(LOCAL_PATH)/proprietary/proprietary-blobs.mk)
 $(call inherit-product, $(LOCAL_PATH)/shim/prebuilt-shims.mk)
@@ -109,6 +112,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
     dalvik.vm.heaptargetutilization=0.75 \
     dalvik.vm.heapminfree=2m \
     dalvik.vm.heapmaxfree=8m \
+    persist.kktls.conscrypt=1 \
     persist.sys.strictmode.disable=true
 
 PRODUCT_TAGS += dalvik.gc.type-precise

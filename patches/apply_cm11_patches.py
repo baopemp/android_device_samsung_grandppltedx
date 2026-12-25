@@ -472,6 +472,116 @@ include $(BUILD_PREBUILT)
             print(f"Patched OMXNodeInstance::freeNode unlock-before-delete in {omx_node_cpp}")
 
     patch_torch(cm11_root)
+    patch_modern_tls(cm11_root)
+
+
+def patch_modern_tls(cm11_root):
+    runtime_init = os.path.join(
+        cm11_root,
+        "frameworks", "base", "core", "java",
+        "com", "android", "internal", "os", "RuntimeInit.java",
+    )
+    if os.path.isfile(runtime_init):
+        with open(runtime_init, "r", encoding="utf-8") as f:
+            ri_txt = f.read()
+        if "installModernConscrypt" not in ri_txt:
+            old_anchor = """        /*
+         * Wire socket tagging to traffic stats.
+         */
+        NetworkManagementSocketTagger.install();"""
+            new_block = """        /*
+         * Wire socket tagging to traffic stats.
+         */
+        NetworkManagementSocketTagger.install();
+
+        installModernConscrypt();"""
+            replace_exact(runtime_init, old_anchor, new_block, "runtime_init_call_conscrypt")
+
+            old_tail = """        initialized = true;
+    }"""
+            new_tail = """        initialized = true;
+    }
+
+    private static void installModernConscrypt() {
+        if (!SystemProperties.getBoolean("persist.kktls.conscrypt", true)) {
+            return;
+        }
+        try {
+            Class<?> conscryptCls = Class.forName("org.conscrypt.Conscrypt");
+            Method newProvider = conscryptCls.getMethod("newProvider");
+            java.security.Provider provider = (java.security.Provider) newProvider.invoke(null);
+            java.security.Security.insertProviderAt(provider, 1);
+            java.security.Security.setProperty("ssl.SocketFactory.provider", "");
+            java.security.Security.setProperty("ssl.ServerSocketFactory.provider", "");
+        } catch (Throwable t) {
+            Slog.w(TAG, "Failed to install modern Conscrypt TLS provider", t);
+        }
+    }"""
+            replace_exact(runtime_init, old_tail, new_tail, "runtime_init_install_conscrypt")
+            print(f"Patched post-fork Conscrypt TLS 1.3 registration in {runtime_init}")
+
+    scsf_java = os.path.join(
+        cm11_root,
+        "frameworks", "base", "core", "java",
+        "android", "net", "SSLCertificateSocketFactory.java",
+    )
+    if os.path.isfile(scsf_java):
+        with open(scsf_java, "r", encoding="utf-8") as f:
+            sc_txt = f.read()
+        if "javax.net.ssl.SSLContext.getInstance" not in sc_txt:
+            old_make = """    private SSLSocketFactory makeSocketFactory(
+            KeyManager[] keyManagers, TrustManager[] trustManagers) {
+        try {
+            OpenSSLContextImpl sslContext = new OpenSSLContextImpl();
+            sslContext.engineInit(keyManagers, trustManagers, null);
+            sslContext.engineGetClientSessionContext().setPersistentCache(mSessionCache);
+            return sslContext.engineGetSocketFactory();
+        } catch (KeyManagementException e) {
+            Log.wtf(TAG, e);
+            return (SSLSocketFactory) SSLSocketFactory.getDefault();  // Fallback
+        }
+    }"""
+            new_make = """    private SSLSocketFactory makeSocketFactory(
+            KeyManager[] keyManagers, TrustManager[] trustManagers) {
+        try {
+            javax.net.ssl.SSLContext sslContext = javax.net.ssl.SSLContext.getInstance("TLS");
+            sslContext.init(keyManagers, trustManagers, null);
+            javax.net.ssl.SSLSessionContext sessionCtx = sslContext.getClientSessionContext();
+            if (sessionCtx instanceof com.android.org.conscrypt.ClientSessionContext) {
+                ((com.android.org.conscrypt.ClientSessionContext) sessionCtx)
+                        .setPersistentCache(mSessionCache);
+            }
+            return sslContext.getSocketFactory();
+        } catch (Exception e) {
+            Log.wtf(TAG, e);
+            return (SSLSocketFactory) SSLSocketFactory.getDefault();  // Fallback
+        }
+    }"""
+            replace_exact(scsf_java, old_make, new_make, "scsf_use_default_tls_context")
+            print(f"Patched SSLCertificateSocketFactory to use active TLS provider in {scsf_java}")
+
+    native_crypto = os.path.join(
+        cm11_root,
+        "libcore", "crypto", "src", "main", "java",
+        "org", "conscrypt", "NativeCrypto.java",
+    )
+    if os.path.isfile(native_crypto):
+        with open(native_crypto, "r", encoding="utf-8") as f:
+            nc_txt = f.read()
+        old_protos = """    public static String[] getDefaultProtocols() {
+        return new String[] { SUPPORTED_PROTOCOL_SSLV3,
+                              SUPPORTED_PROTOCOL_TLSV1,
+        };
+    }"""
+        new_protos = """    public static String[] getDefaultProtocols() {
+        return new String[] { SUPPORTED_PROTOCOL_TLSV1,
+                              SUPPORTED_PROTOCOL_TLSV1_1,
+                              SUPPORTED_PROTOCOL_TLSV1_2,
+        };
+    }"""
+        if old_protos in nc_txt:
+            replace_exact(native_crypto, old_protos, new_protos, "libcore_default_tls12")
+            print(f"Patched libcore NativeCrypto.getDefaultProtocols() to TLS 1.2 in {native_crypto}")
 
 
 def patch_torch(cm11_root):
