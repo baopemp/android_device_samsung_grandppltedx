@@ -31,7 +31,7 @@ jobs:
         run: |
           git config --global user.name "baopemp"
           git config --global user.email "baopemp@users.noreply.github.com"
-          KDIR="${{ github.workspace }}/kernel"
+          KDIR="${{ github.workspace }}/kernel_src"
           git clone --single-branch --branch lineage-16.0-treble --depth 400 \
             https://github.com/almondnguyen/android_kernel_samsung_grandppltedx.git "$KDIR"
           git -C "$KDIR" fetch --filter=blob:none --no-tags --depth=3000 \
@@ -41,12 +41,12 @@ jobs:
       - name: Merge v3.18.140, apply baopemp customizations, and configure defconfig
         run: |
           python3 "${{ github.workspace }}/tools/build_baopemp_kernel.py" \
-            "${{ github.workspace }}/kernel" \
+            "${{ github.workspace }}/kernel_src" \
             "${{ github.workspace }}/tc/bin/arm-linux-androideabi-"
 
       - name: Compile 3.18.140-baopemp zImage
         run: |
-          cd "${{ github.workspace }}/kernel"
+          cd "${{ github.workspace }}/kernel_src"
           export ARCH=arm
           export CROSS_COMPILE="${{ github.workspace }}/tc/bin/arm-linux-androideabi-"
           export KBUILD_BUILD_USER=baopemp
@@ -58,10 +58,10 @@ jobs:
         run: |
           OUT="${{ github.workspace }}/kernel_out"
           mkdir -p "$OUT"
-          cp "${{ github.workspace }}/kernel/arch/arm/boot/zImage" "$OUT/zImage"
-          cp "${{ github.workspace }}/kernel/.config" "$OUT/config"
-          strings "${{ github.workspace }}/kernel/vmlinux" | grep -m1 "Linux version" | tee "$OUT/build_info.txt"
-          python3 - "${{ github.workspace }}/kernel/vmlinux" <<'PYEOF'
+          cp "${{ github.workspace }}/kernel_src/arch/arm/boot/zImage" "$OUT/zImage"
+          cp "${{ github.workspace }}/kernel_src/.config" "$OUT/config"
+          strings "${{ github.workspace }}/kernel_src/vmlinux" | grep -m1 "Linux version" | tee "$OUT/build_info.txt"
+          python3 - "${{ github.workspace }}/kernel_src/vmlinux" <<'PYEOF'
           import sys
           v = open(sys.argv[1], "rb").read()
           for m in [b"3.18.140-baopemp", b"baopemp@grandppltedx", b"logger_aio_write", b"zram", b"mali-r18p0", b"s2mu005", b"mtkfb", b"wmtWifi"]:
