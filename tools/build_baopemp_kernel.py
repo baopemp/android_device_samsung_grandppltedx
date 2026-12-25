@@ -341,10 +341,10 @@ def configure_defconfig(kdir, tc_prefix):
         "--disable", "ANDROID_FSTAB_FAKE",
         "--enable", "SECURITY_SELINUX_ALWAYS_PERMISSIVE",
         "--disable", "SECURITY_SELINUX_ALWAYS_ENFORCE",
-        # ZRAM + LZ4 + ZSM
+        # ZRAM + LZ4
         "--enable", "ZRAM",
         "--enable", "ZRAM_LZ4_COMPRESS",
-        "--enable", "ZSM",
+        "--disable", "ZSM",
         # Fast LZ4 kernel decompression
         "--disable", "KERNEL_GZIP",
         "--enable", "KERNEL_LZ4",
@@ -391,7 +391,6 @@ def configure_defconfig(kdir, tc_prefix):
         "CONFIG_ANDROID_LOGGER=y",
         "CONFIG_ZRAM=y",
         "CONFIG_ZRAM_LZ4_COMPRESS=y",
-        "CONFIG_ZSM=y",
         "CONFIG_KERNEL_LZ4=y",
         'CONFIG_DEFAULT_IOSCHED="deadline"',
         'CONFIG_DEFAULT_TCP_CONG="westwood"',
