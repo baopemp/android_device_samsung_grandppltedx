@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<MediaCodecs>
+    <Settings>
+        <Variant name="slow-cpu" enabled="true" />
+    </Settings>
+    <Decoders>
+        <MediaCodec name="c2.android.vp9.decoder" update="true">
+            <Variant name="slow-cpu">
+                <Limit name="size" min="2x2" max="864x864" />
+                <Limit name="block-count" range="1-1620" />
+                <Limit name="blocks-per-second" range="1-48600" />
+            </Variant>
+        </MediaCodec>
+    </Decoders>
+    <Encoders>
+    </Encoders>
+</MediaCodecs>

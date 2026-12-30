@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <integer name="config_deviceHardwareKeys">83</integer>
+    <integer name="config_deviceHardwareWakeKeys">65</integer>
+    <integer name="config_deviceSupportsButtonBrightnessControl">0</integer>
+    <integer name="config_deviceLightCapabilities">0</integer>
+</resources>

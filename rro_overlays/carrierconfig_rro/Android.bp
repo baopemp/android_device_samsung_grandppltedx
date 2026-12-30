@@ -1,0 +1,4 @@
+runtime_resource_overlay {
+    name: "grandppltedx_carrierconfig_rro",
+    product_specific: true,
+}

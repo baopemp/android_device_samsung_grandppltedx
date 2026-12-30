@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+import os
+import sys
+
+ROOT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.getcwd()
+
+
+def apply_once(rel_path, old, new, label):
+    path = os.path.join(ROOT, rel_path)
+    txt = open(path, "r", encoding="utf-8").read()
+    if new in txt:
+        print(f"[SKIP] {label} already applied in {rel_path}")
+        return
+    c = txt.count(old)
+    assert c == 1, f"[{label}] expected 1 match in {rel_path}, got {c}"
+    open(path, "w", encoding="utf-8", newline="\n").write(txt.replace(old, new, 1))
+    print(f"[OK]   {label} -> {rel_path}")
+
+
+# 1. system/vold/Utils.cpp: ignore EOPNOTSUPP/ENOTSUP on POSIX default ACL setxattr (Linux 3.18)
+apply_once(
+    "system/vold/Utils.cpp",
+    '    int ret = setxattr(path.c_str(), XATTR_NAME_POSIX_ACL_DEFAULT, acl_header, size, 0);\n\n'
+    '    if (ret != 0) {\n'
+    '        PLOG(ERROR) << "Failed to set default ACL on " << path;\n'
+    '    }\n\n'
+    '    return ret;\n',
+    '    int ret = setxattr(path.c_str(), XATTR_NAME_POSIX_ACL_DEFAULT, acl_header, size, 0);\n\n'
+    '    if (ret != 0) {\n'
+    '        if (errno == EOPNOTSUPP || errno == ENOTSUP) {\n'
+    '            return 0;\n'
+    '        }\n'
+    '        PLOG(ERROR) << "Failed to set default ACL on " << path;\n'
+    '    }\n\n'
+    '    return ret;\n',
+    "vold_acl_eopnotsupp",
+)
+
+# 2. Bluetooth hci_layer.cc: warn and return on unsolicited/mismatched COMMAND_COMPLETE/COMMAND_STATUS (MT6735 BT 4.0)
+apply_once(
+    "packages/modules/Bluetooth/system/gd/hci/hci_layer.cc",
+    '    log::assert_that(!command_queue_.empty(), "Unexpected {} event with OpCode {}", logging_id,\n'
+    '                     OpCodeText(op_code));\n'
+    '    if (waiting_command_ == OpCode::CONTROLLER_DEBUG_INFO &&\n'
+    '        op_code != OpCode::CONTROLLER_DEBUG_INFO) {\n'
+    '      log::error("Discarding event that came after timeout {}", OpCodeText(op_code));\n'
+    '      common::StopWatch::DumpStopWatchLog();\n'
+    '      return;\n'
+    '    }\n'
+    '    log::assert_that(waiting_command_ == op_code, "Waiting for {}, got {}",\n'
+    '                     OpCodeText(waiting_command_), OpCodeText(op_code));\n',
+    '    if (command_queue_.empty()) {\n'
+    '      log::warn("Ignoring unexpected {} event with OpCode {}", logging_id, OpCodeText(op_code));\n'
+    '      return;\n'
+    '    }\n'
+    '    if (waiting_command_ == OpCode::CONTROLLER_DEBUG_INFO &&\n'
+    '        op_code != OpCode::CONTROLLER_DEBUG_INFO) {\n'
+    '      log::error("Discarding event that came after timeout {}", OpCodeText(op_code));\n'
+    '      common::StopWatch::DumpStopWatchLog();\n'
+    '      return;\n'
+    '    }\n'
+    '    if (waiting_command_ != op_code) {\n'
+    '      log::warn("Ignoring mismatched {} event: waiting for {}, got {}", logging_id,\n'
+    '                OpCodeText(waiting_command_), OpCodeText(op_code));\n'
+    '      return;\n'
+    '    }\n',
+    "bt_hci_unsolicited_warn",
+)
+
+# 3. Bluetooth controller_impl.cc: gracefully finish extended features query when MT6735 returns 0x30 on page > 0
+apply_once(
+    "packages/modules/Bluetooth/system/gd/hci/controller_impl.cc",
+    "    auto complete_view = ReadLocalExtendedFeaturesCompleteView::Create(view);\n"
+    '    log::assert_that(complete_view.IsValid(), "Complete view is invalid");\n'
+    "    ErrorCode status = complete_view.GetStatus();\n"
+    '    log::assert_that(status == ErrorCode::SUCCESS, "Status {}", ErrorCodeText(status));\n',
+    "    auto complete_view = ReadLocalExtendedFeaturesCompleteView::Create(view);\n"
+    '    log::assert_that(complete_view.IsValid(), "Complete view is invalid");\n'
+    "    ErrorCode status = complete_view.GetStatus();\n"
+    "    if (status != ErrorCode::SUCCESS) {\n"
+    '      log::warn("Ignoring extended features status {}", ErrorCodeText(status));\n'
+    "      promise.set_value();\n"
+    "      return;\n"
+    "    }\n",
+    "bt_controller_ext_features",
+)
+
+# 4. Codec2 C2AllocatorIon.cpp: return C2_OMITTED so Codec2 falls back cleanly to ashmem (C2AllocatorBlob)
+apply_once(
+    "frameworks/av/media/codec2/vndk/C2AllocatorIon.cpp",
+    "C2AllocatorIon::C2AllocatorIon(id_t id)\n"
+    "    : mInit(C2_OK),\n"
+    "      mIonFd(ion_open()) {\n",
+    "C2AllocatorIon::C2AllocatorIon(id_t id)\n"
+    "    : mInit(C2_OMITTED),\n"
+    "      mIonFd(-1) {\n"
+    "    if (mInit == C2_OMITTED) { return; }\n",
+    "codec2_ion_ashmem_fallback",
+)

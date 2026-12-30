@@ -1,0 +1,95 @@
+name: Build 3.18.140-baopemp-a17 Kernel (grandppltedx)
+
+on:
+  workflow_dispatch:
+    inputs:
+      enable_oc:
+        description: "Enable experimental 2.006 GHz CPU + 689 MHz GPU overclock"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  build-kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout A17 bring-up tree
+        uses: actions/checkout@v4
+
+      - name: Install kernel build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bc bison build-essential curl flex git liblz4-tool libssl-dev python3 xz-utils
+
+      - name: Fetch AOSP GCC 4.9 arm-linux-androideabi toolchain
+        run: |
+          mkdir -p "${{ github.workspace }}/tc"
+          curl -fsSL --retry 5 --retry-delay 5 \
+            "https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/+archive/android-7.1.0_r5.tar.gz" \
+            -o "${{ github.workspace }}/tc.tar.gz"
+          tar -xzf "${{ github.workspace }}/tc.tar.gz" -C "${{ github.workspace }}/tc"
+          rm -f "${{ github.workspace }}/tc.tar.gz"
+          "${{ github.workspace }}/tc/bin/arm-linux-androideabi-gcc" --version
+
+      - name: Clone grandppltedx 3.18.112 base and fetch upstream v3.18.140
+        run: |
+          git config --global user.name "baopemp"
+          git config --global user.email "baopemp@users.noreply.github.com"
+          KDIR="${{ github.workspace }}/kernel_src"
+          git clone --single-branch --branch lineage-16.0-treble --depth 400 \
+            https://github.com/almondnguyen/android_kernel_samsung_grandppltedx.git "$KDIR"
+          git -C "$KDIR" remote add linux-stable https://github.com/gregkh/linux.git
+          git -C "$KDIR" fetch --no-tags --depth=2500 linux-stable refs/tags/v3.18.140:refs/tags/v3.18.140
+          git -C "$KDIR" merge-base HEAD v3.18.140
+
+      - name: Merge v3.18.140 and configure 64-bit Binder A17 defconfig
+        run: |
+          OC_FLAG=""
+          if [ "${{ inputs.enable_oc }}" = "true" ]; then
+            OC_FLAG="--oc"
+          fi
+          python3 "${{ github.workspace }}/tools/build_a17_kernel.py" $OC_FLAG \
+            "${{ github.workspace }}/kernel_src" \
+            "${{ github.workspace }}/tc/bin/arm-linux-androideabi-"
+
+      - name: Compile 3.18.140-baopemp-a17 zImage
+        run: |
+          cd "${{ github.workspace }}/kernel_src"
+          export ARCH=arm
+          export CROSS_COMPILE="${{ github.workspace }}/tc/bin/arm-linux-androideabi-"
+          export KBUILD_BUILD_USER=baopemp
+          export KBUILD_BUILD_HOST=grandppltedx
+          make -j$(nproc) ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" zImage
+          ls -lh arch/arm/boot/zImage
+
+      - name: Verify compiled zImage markers and package output
+        run: |
+          OUT="${{ github.workspace }}/kernel_out"
+          mkdir -p "$OUT"
+          cp "${{ github.workspace }}/kernel_src/arch/arm/boot/zImage" "$OUT/zImage"
+          cp "${{ github.workspace }}/kernel_src/.config" "$OUT/config"
+          strings "${{ github.workspace }}/kernel_src/vmlinux" | grep -m1 "Linux version" | tee "$OUT/build_info.txt"
+          python3 - "${{ github.workspace }}/kernel_src/vmlinux" "${{ inputs.enable_oc }}" <<'PYEOF'
+          import struct, sys
+          v = open(sys.argv[1], "rb").read()
+          is_oc = (sys.argv[2] == "true")
+          ver = b"3.18.140-baopemp-a17-oc" if is_oc else b"3.18.140-baopemp-a17"
+          for m in [ver, b"baopemp@grandppltedx", b"zram", b"mali-r18p0", b"s2mu005", b"mtkfb", b"wmtWifi"]:
+              c = v.count(m)
+              print(f"marker {m.decode()}: {c}")
+              assert c > 0, f"Missing expected marker {m}"
+          if is_oc:
+              for khz in (2006000, 689000):
+                  c = v.count(struct.pack("<I", khz))
+                  print(f"oc u32 {khz}: {c}")
+                  assert c > 0, f"Missing OC OPP {khz}"
+          PYEOF
+
+      - name: Upload 3.18.140-baopemp-a17 kernel artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.enable_oc && 'kernel-3.18.140-baopemp-a17-oc' || 'kernel-3.18.140-baopemp-a17' }}
+          path: kernel_out/*
+          if-no-files-found: error

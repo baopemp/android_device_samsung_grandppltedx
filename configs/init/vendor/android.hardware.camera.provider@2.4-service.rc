@@ -1,0 +1,10 @@
+service vendor.camera-provider-2-4 /vendor/bin/hw/android.hardware.camera.provider@2.4-service
+    interface android.hardware.camera.provider@2.4::ICameraProvider legacy/0
+    class hal
+    user cameraserver
+    group audio camera input drmrpc
+    ioprio rt 4
+    capabilities SYS_NICE
+    setenv LD_LIBRARY_PATH /vendor/lib/mtk_cam:/vendor/lib:/system/lib
+    setenv LD_PRELOAD /vendor/lib/mtk_cam/libmtk_cam_shim.so:/system/lib/libbinder.so:/system/lib/libsensor.so
+    task_profiles CameraServiceCapacity MaxPerformance

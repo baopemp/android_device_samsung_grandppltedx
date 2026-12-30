@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="config_supportsRoundedCornersOnWindows">true</bool>
+    <bool name="config_intrusiveNotificationLed">false</bool>
+    <bool name="config_useAttentionLight">false</bool>
+    <bool name="config_automatic_brightness_available">false</bool>
+    <bool name="config_enableBurnInProtection">false</bool>
+    <bool name="config_device_volte_available">true</bool>
+    <bool name="config_carrier_volte_available">true</bool>
+    <bool name="config_use_voip_mode_for_ims">true</bool>
+    <dimen name="config_dialogCornerRadius">28dp</dimen>
+    <dimen name="config_buttonCornerRadius">20dp</dimen>
+    <dimen name="config_progressBarCornerRadius">8dp</dimen>
+</resources>

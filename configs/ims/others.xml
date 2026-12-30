@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SamsungMobileFeature>
+  <Version>ED001</Version>
+  <Country>OPEN</Country>
+  <CountryISO>GLOBAL</CountryISO>
+  <SalesCode>OPEN</SalesCode>
+  <FeatureSet>
+    <CscFeature_RIL_SupportImsService>TRUE</CscFeature_RIL_SupportImsService>
+    <CscFeature_RIL_SupportVolte>TRUE</CscFeature_RIL_SupportVolte>
+    <CscFeature_RIL_SupportVolteE911>TRUE</CscFeature_RIL_SupportVolteE911>
+    <CscFeature_RIL_SupportSrvcc>TRUE</CscFeature_RIL_SupportSrvcc>
+    <CscFeature_IMS_SupportVolteDuringRoaming>TRUE</CscFeature_IMS_SupportVolteDuringRoaming>
+  </FeatureSet>
+</SamsungMobileFeature>

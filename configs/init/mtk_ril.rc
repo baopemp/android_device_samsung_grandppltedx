@@ -1,0 +1,51 @@
+on init
+    symlink /dev/block/mmcblk0p2 /dev/nvram
+    symlink /dev/block/mmcblk0p19 /dev/pro_info
+
+on post-fs-data
+    mkdir /data/ccci_cfg 0770 system radio
+    chown radio radio /sys/kernel/ccci/boot
+    mkdir /data/nvram 0775 root system
+    mkdir /data/nvram/media 0777 media audio
+    mkdir /data/nvram/APCFG 0775 root system
+    mkdir /data/nvram/APCFG/APRDCL 0777 root system
+    mkdir /data/nvram/md 0770 root radio
+    mkdir /data/nvram/md/NVRAM 0770 root radio
+    mkdir /data/nvram/md/NVRAM/NVD_IMEI 0770 root radio
+    mkdir /data/nvram/md/NVRAM/CALIBRAT 0770 root radio
+    exec_start mtk_ril_setup_pre
+
+on boot
+    chown radio radio /dev/ccci_monitor /dev/ccci_fs /dev/ccci_rpc /dev/ccci_aud /dev/ccci_ioctl0 /dev/ccci_ioctl1 /dev/ccci_ioctl2 /dev/ccci_ioctl3 /dev/ccci_ioctl4 /dev/ccci_ipc_1220_0 /dev/ccci_ipc_2 /dev/ccci_ipc_4 /dev/ccci_ipc_5 /dev/ccci_umts_ipc0 /dev/ccci_umts_ipc1 /dev/ttyC0 /dev/ttyC1 /dev/ttyC2 /dev/ttyC3 /dev/ttyC4
+    chmod 0666 /dev/ccci_monitor /dev/ccci_fs /dev/ccci_rpc /dev/ccci_aud /dev/ccci_ioctl0 /dev/ccci_ioctl1 /dev/ccci_ioctl2 /dev/ccci_ioctl3 /dev/ccci_ioctl4 /dev/ccci_ipc_1220_0 /dev/ccci_ipc_2 /dev/ccci_ipc_4 /dev/ccci_ipc_5 /dev/ccci_umts_ipc0 /dev/ccci_umts_ipc1 /dev/ttyC0 /dev/ttyC1 /dev/ttyC2 /dev/ttyC3 /dev/ttyC4
+    chmod 0666 /dev/umts_boot0 /dev/umts_ipc0 /dev/umts_ipc1 /dev/umts_router /dev/umts_csd
+
+on property:sys.boot_completed=1
+    chown media audio /dev/ccci_aud
+    chmod 0666 /dev/ccci_aud
+    restart vendor.audio-hal
+    start mtk_ril_setup_post
+
+service mtk_ril_setup_pre /system/bin/mtk_ril_setup.sh pre
+    disabled
+    user root
+    group root system radio audio media bluetooth
+    oneshot
+    seclabel u:r:init:s0
+
+service mtk_ril_setup_post /system/bin/mtk_ril_setup.sh post
+    disabled
+    user root
+    group root system radio audio media bluetooth
+    oneshot
+    seclabel u:r:init:s0
+
+service ccci_fsd /vendor/bin/ccci_fsd 0
+    class core
+    user root
+    group radio system
+
+service ccci_mdinit /vendor/bin/ccci_mdinit 0
+    class core
+    user root
+    group radio system

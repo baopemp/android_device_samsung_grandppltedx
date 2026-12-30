@@ -1,0 +1,8 @@
+service vendor.media.omx /vendor/bin/hw/android.hardware.media.omx@1.0-service
+    class main
+    user mediacodec
+    group camera drmrpc mediadrm audio
+    ioprio rt 4
+    setenv LD_LIBRARY_PATH /vendor/lib/mtk_omx:/vendor/lib/mtk_cam:/vendor/lib:/system/lib
+    setenv LD_PRELOAD /vendor/lib/mtk_cam/libmtk_cam_shim.so:/system/lib/libbinder.so:/system/lib/libstagefright_foundation.so
+    task_profiles ProcessCapacityHigh
