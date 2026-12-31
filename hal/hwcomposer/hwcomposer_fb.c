@@ -174,9 +174,10 @@ struct fb_hwc_ctx {
     uint32_t wp_hash;
     int wp_sx, wp_sy, wp_sw, wp_sh, wp_dw, wp_dh;
     int cur_buf;
-    buffer_handle_t fb_slot_h[4];
-    int fb_slot_idx[4];
+    buffer_handle_t fb_slot_h[8];
+    int fb_slot_idx[8];
     int fb_slot_cnt;
+    int fb_slot_next;
     int num_bufs;
     int swap_rb;
     int ion_fd;
@@ -772,7 +773,9 @@ static int hwc_prepare(hwc_composer_device_1_t *dev, size_t numDisplays, hwc_dis
         }
     }
 
-    int use_ovl = (app_layers > 0 && all_ok);
+    int use_ovl = 0;
+    (void)app_layers;
+    (void)all_ok;
     (void)has_anim;
     for (size_t i = 0; i < d->numHwLayers; i++) {
         if (d->hwLayers[i].compositionType == HWC_FRAMEBUFFER_TARGET) continue;
@@ -920,12 +923,12 @@ static int find_fb_alias_slot(fb_hwc_ctx_t *ctx, buffer_handle_t h, int w, int h
 #endif
         ctx->gralloc->unlock(ctx->gralloc, h);
     }
-    if (ctx->fb_slot_cnt < 4) {
-        ctx->fb_slot_h[ctx->fb_slot_cnt] = h;
-        ctx->fb_slot_idx[ctx->fb_slot_cnt] = found;
-        ctx->fb_slot_cnt++;
-    }
-    LOGI("fb_target alias probe: handle=%p -> fb0_slot=%d", h, found);
+    int slot = ctx->fb_slot_next;
+    ctx->fb_slot_h[slot] = h;
+    ctx->fb_slot_idx[slot] = found;
+    ctx->fb_slot_next = (slot + 1) & 7;
+    if (ctx->fb_slot_cnt < 8) ctx->fb_slot_cnt++;
+    LOGI("fb_target alias probe: handle=%p -> fb0_slot=%d (slots=%d)", h, found, ctx->fb_slot_cnt);
     return found;
 }
 
@@ -1169,22 +1172,36 @@ static int hwc_set(hwc_composer_device_1_t *dev, size_t numDisplays, hwc_display
     } else if (fb_target && fb_target->handle) {
         int alias_slot = find_fb_alias_slot(ctx, fb_target->handle, w, h);
         if (alias_slot >= 0 && !ctx->swap_rb) {
-            /* Zero-copy direct pan! fb_target IS already in fb0[alias_slot]! */
-            drain_pan_thread(ctx);
-            ctx->vinfo.yoffset = (uint32_t)(alias_slot * h);
-            ctx->vinfo.activate = FB_ACTIVATE_VBL;
-            int pan_rc = ioctl(ctx->fb_fd, FBIOPAN_DISPLAY, &ctx->vinfo);
-            if (pan_rc == 0) {
-                ctx->last_pan_ns = mono_ns();
+            /* Zero-copy direct pan: fb_target aliases fb0[alias_slot] directly.
+             * With 3+ distinct fb_target slots (NUM_FRAMEBUFFER_SURFACE_BUFFERS=3),
+             * queue FBIOPAN_DISPLAY asynchronously on pan_thread so Mali can render
+             * the next slot in parallel without VSYNC blocking or tearing. */
+            int pan_rc = 0;
+            if (ctx->num_bufs >= 3 && ctx->fb_slot_cnt >= 3) {
+                pthread_mutex_lock(&ctx->pan_lock);
+                ctx->pan_next_buf = alias_slot;
+                ctx->pan_pending = 1;
+                pthread_cond_signal(&ctx->pan_cond);
+                pthread_mutex_unlock(&ctx->pan_lock);
+            } else {
+                drain_pan_thread(ctx);
+                ctx->vinfo.yoffset = (uint32_t)(alias_slot * h);
+                ctx->vinfo.activate = FB_ACTIVATE_VBL;
+                pan_rc = ioctl(ctx->fb_fd, FBIOPAN_DISPLAY, &ctx->vinfo);
+                if (pan_rc == 0) {
+                    ctx->last_pan_ns = mono_ns();
+                }
+                pthread_mutex_lock(&ctx->pan_lock);
+                ctx->pan_display_buf = alias_slot;
+                pthread_mutex_unlock(&ctx->pan_lock);
             }
-            pthread_mutex_lock(&ctx->pan_lock);
-            ctx->pan_display_buf = alias_slot;
-            pthread_mutex_unlock(&ctx->pan_lock);
             ctx->cur_buf = alias_slot;
             static int zc_cnt = 0;
             zc_cnt++;
-            if (zc_cnt <= 5 || (zc_cnt % 120) == 0) {
-                LOGI("hwc_zc #%d: slot=%d yoff=%u pan=%d", zc_cnt, alias_slot, ctx->vinfo.yoffset, pan_rc);
+            if (zc_cnt <= 5 || (zc_cnt % 600) == 0) {
+                LOGI("hwc_zc #%d: slot=%d yoff=%u async=%d pan=%d",
+                     zc_cnt, alias_slot, (uint32_t)(alias_slot * h),
+                     (ctx->num_bufs >= 3 && ctx->fb_slot_cnt >= 3) ? 1 : 0, pan_rc);
             }
             return 0;
         }
