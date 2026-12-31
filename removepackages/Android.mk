@@ -7,8 +7,10 @@ LOCAL_MODULE := RemovePackages
 LOCAL_MODULE_CLASS := APPS
 LOCAL_MODULE_TAGS := optional
 LOCAL_OVERRIDES_PACKAGES := \
+    Aperture \
     AudioFX \
     BuiltInPrintService \
+    Camera2 \
     DeviceAsWebcam \
     DeviceDiagnostics \
     DynamicSystemInstallationService \

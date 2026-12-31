@@ -38,6 +38,8 @@ on boot
     chmod 0664 /sys/class/leds/lcd-backlight/brightness
     chown system system /sys/class/backlight/panel/brightness
     chmod 0664 /sys/class/backlight/panel/brightness
+    chown system system /sys/class/timed_output/vibrator/enable
+    chmod 0664 /sys/class/timed_output/vibrator/enable
     setprop persist.sys.usb.config adb
     setprop sys.usb.config adb
 on property:sys.boot_completed=1
