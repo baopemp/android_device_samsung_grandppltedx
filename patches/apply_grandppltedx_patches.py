@@ -7,6 +7,9 @@ ROOT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.getcwd()
 
 def apply_once(rel_path, old, new, label):
     path = os.path.join(ROOT, rel_path)
+    if not os.path.exists(path):
+        print(f"[WARN] {label}: {rel_path} not found, skipping")
+        return
     txt = open(path, "r", encoding="utf-8").read()
     if new in txt:
         print(f"[SKIP] {label} already applied in {rel_path}")
@@ -96,4 +99,19 @@ apply_once(
     "      mIonFd(-1) {\n"
     "    if (mInit == C2_OMITTED) { return; }\n",
     "codec2_ion_ashmem_fallback",
+)
+
+# 5. Samsung libril ril_service.cpp: assign physicalSlotId=1 when running as vendor.ril-daemon2 ("slot2")
+apply_once(
+    "hardware/samsung/ril/libril/ril_service.cpp",
+    "V1_4::CardStatus convertCardStatusTo1_4(const CardStatus& in) {\n"
+    "    V1_4::CardStatus out = {};\n"
+    "    out.base.base = in;\n"
+    "    out.base.physicalSlotId = 0;\n",
+    "V1_4::CardStatus convertCardStatusTo1_4(const CardStatus& in) {\n"
+    "    V1_4::CardStatus out = {};\n"
+    "    out.base.base = in;\n"
+    "    const char *svc = android::RIL_getServiceName();\n"
+    '    out.base.physicalSlotId = (svc && strcmp(svc, "slot2") == 0) ? 1 : 0;\n',
+    "samsung_libril_dsds_slot2_id",
 )

@@ -1,0 +1,33 @@
+# MT6737T / mt6735 explicit HAL bindings
+ro.board.platform=mt6735
+ro.hardware.egl=mali
+ro.hardware.gralloc=mt6735
+ro.hardware.hwcomposer=mt6735
+ro.hardware.audio.primary=mt6735
+ro.hardware.camera=mt6735
+ro.hardware.power=mt6735
+ro.hardware.sensors=mt6735
+
+# Mali-T720 MP2 OpenGL ES 2.0 & RenderEngine
+debug.renderengine.backend=gles
+debug.sf.enable_gl_backpressure=0
+ro.opengles.version=131072
+ro.zygote.disable_gl_preload=true
+ro.bq.gpu_to_cpu_unsupported=1
+debug.hwui.render_dirty_regions=false
+
+# Media & MTK OMX
+persist.media.treble_omx=true
+media.settings.xml=/vendor/etc/media_profiles.xml
+media.stagefright.legacyencoder=true
+vendor.mediacodec.binder.size=4
+
+# Connectivity, Telephony, USB & Power
+wifi.interface=wlan0
+wifi.supplicant_scan_interval=30
+net.tethering.noprovisioning=true
+mobiledata.interfaces=rmnet0,rmnet1,rmnet2,ccmni0,ccmni1
+ro.hw_timeout_multiplier=2
+ro.config.small_battery=true
+ro.charger.enable_suspend=true
+ro.adb.nonblocking_ffs=false

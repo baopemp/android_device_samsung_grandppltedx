@@ -1,7 +1,4 @@
-<!--
-    Input:
-        device/samsung/galaxys2-common/manifest.xml
--->
+<!-- VINTF Device Manifest for Samsung Galaxy J2 Prime / Grand Prime+ (grandppltedx, MT6737T) -->
 <manifest version="9.0" type="device" target-level="7">
     <hal format="hidl">
         <name>android.hardware.audio</name>
@@ -22,6 +19,11 @@
         <name>android.hardware.bluetooth.audio</name>
         <transport>hwbinder</transport>
         <fqname>@2.0::IBluetoothAudioProvidersFactory/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.camera.provider</name>
+        <transport>hwbinder</transport>
+        <fqname>@2.4::ICameraProvider/legacy/0</fqname>
     </hal>
     <hal format="hidl">
         <name>android.hardware.configstore</name>
@@ -76,11 +78,6 @@
         <transport>hwbinder</transport>
         <fqname>@1.1::ISap/slot1</fqname>
         <fqname>@1.1::ISap/slot2</fqname>
-    </hal>
-    <hal format="hidl">
-        <name>android.hardware.radio.config</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.0::IRadioConfig/default</fqname>
     </hal>
     <hal format="hidl">
         <name>android.hardware.radio.deprecated</name>

@@ -1,5 +1,16 @@
 DEVICE_PATH := device/samsung/grandppltedx
 
+# Device characteristics & display density (540x960 5.0" qHD -> hdpi 240 dpi)
+PRODUCT_CHARACTERISTICS := phone
+PRODUCT_AAPT_CONFIG := normal hdpi
+PRODUCT_AAPT_PREF_CONFIG := hdpi
+PRODUCT_AAPT_PREBUILT_DPI := hdpi
+
+# Tailored source-compiled overlays (power_profile, framework, Telephony, CarrierConfig, LineageSDK)
+DEVICE_PACKAGE_OVERLAYS += \
+    $(DEVICE_PATH)/overlay \
+    $(DEVICE_PATH)/overlay-lineage
+
 # Preopt & 2 GiB /system fit
 PRODUCT_DEX_PREOPT_GENERATE_DM_FILES := true
 PRODUCT_DEX_PREOPT_DEFAULT_COMPILER_FILTER := verify
@@ -9,19 +20,32 @@ PRODUCT_DEXPREOPT_SPEED_APPS += \
     SystemUI
 DONT_UNCOMPRESS_PRIV_APPS_DEXS := true
 
-# Core apps, IMS, RRO overlays & removals
+# Core apps, IMS & removals
 PRODUCT_PACKAGES += \
     Launcher3QuickStepGo \
     OpenCamera \
     FMRadio \
     PhhIms \
-    RemovePackages \
-    grandppltedx_rounded_rro \
-    grandppltedx_buttons_rro \
-    grandppltedx_carrierconfig_rro \
-    grandppltedx_ims_rro
+    RemovePackages
 
-# HAL services
+# Source-compiled MT6737T HAL wrappers, shims & native RIL/ION
+PRODUCT_PACKAGES += \
+    hwcomposer.mt6735 \
+    libux \
+    libion \
+    libion.vendor \
+    audio.primary.mt6735 \
+    libmtk_aud_shim \
+    camera.mt6735 \
+    libmtk_cam_shim \
+    libmtk_cam_shim_kitkat_symlink \
+    libmtk_cam_shim_skia_symlink \
+    libmtk_ril_shim \
+    power.mt6735 \
+    rild \
+    libril
+
+# AOSP & LineageOS HAL services (AIDL + HIDL)
 PRODUCT_PACKAGES += \
     android.hardware.audio@7.0-impl \
     android.hardware.audio.effect@7.0-impl \
@@ -45,6 +69,8 @@ PRODUCT_PACKAGES += \
     android.hardware.gatekeeper@1.0-service.software \
     android.hardware.health@2.1-service \
     android.hardware.health@2.1-impl \
+    android.hardware.light-service.lineage \
+    android.hardware.media.omx@1.0-service \
     android.hardware.power@1.0-impl \
     android.hardware.power@1.0-service \
     android.hardware.sensors@1.0-impl \
@@ -54,13 +80,35 @@ PRODUCT_PACKAGES += \
     android.hardware.drm@1.0-impl \
     android.hardware.drm@1.0-service-lazy
 
+# Wi-Fi, Hotspot & Filesystems
+PRODUCT_PACKAGES += \
+    android.hardware.wifi-service \
+    wpa_supplicant \
+    hostapd \
+    wificond \
+    libwpa_client \
+    fsck.exfat \
+    mkfs.exfat \
+    fsck.ntfs \
+    mkfs.ntfs \
+    mount.ntfs \
+    fsck.f2fs
+
 # Rootdir & keylayouts
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/rootdir/fstab.mt6735:root/fstab.mt6735 \
+    $(DEVICE_PATH)/rootdir/fstab.mt6735:$(TARGET_COPY_OUT_RAMDISK)/fstab.mt6735 \
+    $(DEVICE_PATH)/rootdir/fstab.mt6735:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.mt6735 \
     $(DEVICE_PATH)/rootdir/init.mt6735.rc:root/init.mt6735.rc \
     $(DEVICE_PATH)/rootdir/ueventd.mt6735.rc:root/ueventd.mt6735.rc \
     $(DEVICE_PATH)/configs/keylayout/gpio_keys.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/gpio_keys.kl \
     $(DEVICE_PATH)/configs/keylayout/sec_touchscreen.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/sec_touchscreen.kl
+
+# Wi-Fi & Hotspot configuration
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/configs/wifi/wpa_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/wpa_supplicant_overlay.conf \
+    $(DEVICE_PATH)/configs/wifi/p2p_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/p2p_supplicant_overlay.conf \
+    $(DEVICE_PATH)/configs/hostapd/hostapd_default.conf:$(TARGET_COPY_OUT_VENDOR)/etc/hostapd/hostapd_default.conf
 
 # Audio configuration
 PRODUCT_COPY_FILES += \
@@ -71,6 +119,8 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/configs/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
     frameworks/av/media/libeffects/data/audio_effects.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_effects.xml \
     frameworks/av/services/audiopolicy/config/bluetooth_audio_policy_configuration_7_0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/bluetooth_audio_policy_configuration_7_0.xml \
+    frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml \
+    frameworks/av/services/audiopolicy/config/usb_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/usb_audio_policy_configuration.xml \
     frameworks/av/services/audiopolicy/config/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
     frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml
 
@@ -78,6 +128,7 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/configs/media/media_codecs.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs.xml \
     $(DEVICE_PATH)/configs/media/media_profiles.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_profiles.xml \
+    $(DEVICE_PATH)/configs/media/media_profiles.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_profiles_V1_0.xml \
     $(DEVICE_PATH)/configs/media/mediacodec.policy:$(TARGET_COPY_OUT_VENDOR)/etc/seccomp_policy/mediacodec.policy \
     $(DEVICE_PATH)/configs/media/mtk_omx_core.cfg:$(TARGET_COPY_OUT_SYSTEM)/etc/mtk_omx_core.cfg \
     $(DEVICE_PATH)/configs/media/mtk_omx_core.cfg:$(TARGET_COPY_OUT_VENDOR)/etc/mtk_omx_core.cfg
@@ -106,53 +157,29 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/configs/ims/default-permissions-phhims.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/default-permissions/default-permissions-phhims.xml \
     $(DEVICE_PATH)/configs/ims/hiddenapi-package-whitelist-phhims.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/sysconfig/hiddenapi-package-whitelist-phhims.xml
 
-# Hardware permissions
+# Hardware feature permissions
 PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.audio.low_latency.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.audio.low_latency.xml \
     frameworks/native/data/etc/android.hardware.bluetooth.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth.xml \
     frameworks/native/data/etc/android.hardware.bluetooth_le.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth_le.xml \
+    frameworks/native/data/etc/android.hardware.camera.autofocus.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.autofocus.xml \
     frameworks/native/data/etc/android.hardware.camera.flash-autofocus.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.flash-autofocus.xml \
     frameworks/native/data/etc/android.hardware.camera.front.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.front.xml \
     frameworks/native/data/etc/android.hardware.camera.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.xml \
     frameworks/native/data/etc/android.hardware.sensor.accelerometer.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.accelerometer.xml \
     frameworks/native/data/etc/android.hardware.sensor.proximity.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.proximity.xml \
     frameworks/native/data/etc/android.hardware.telephony.gsm.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.gsm.xml \
+    frameworks/native/data/etc/android.hardware.touchscreen.multitouch.distinct.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.distinct.xml \
     frameworks/native/data/etc/android.hardware.touchscreen.multitouch.jazzhand.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.jazzhand.xml \
+    frameworks/native/data/etc/android.hardware.touchscreen.multitouch.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.xml \
+    frameworks/native/data/etc/android.hardware.touchscreen.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.xml \
     frameworks/native/data/etc/android.hardware.usb.accessory.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.accessory.xml \
     frameworks/native/data/etc/android.hardware.usb.host.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.host.xml \
     frameworks/native/data/etc/android.hardware.wifi.direct.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.direct.xml \
     frameworks/native/data/etc/android.hardware.wifi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.xml \
+    frameworks/native/data/etc/android.software.midi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.midi.xml \
+    frameworks/native/data/etc/android.software.sip.voip.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.sip.voip.xml \
     frameworks/native/data/etc/handheld_core_hardware.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/handheld_core_hardware.xml
-
-# Verified System & Vendor properties
-PRODUCT_SYSTEM_PROPERTIES += \
-    is_expressive_design_enabled=true \
-    debug.hwui.use_partial_updates=false \
-    debug.hwui.app_memory_policy=extremelowram \
-    persist.sys.sf.disable_blurs=1 \
-    persist.dbg.ims_volte_enable=1 \
-    persist.dbg.volte_avail_ovr=1 \
-    ro.mtk_ims_support=1 \
-    ro.mtk_volte_support=1 \
-    ro.telephony.default_network=9,9 \
-    persist.log.tag.AdbDebuggingManager=S \
-    ro.bt.bdaddr_path=/efs/bluetooth/bt_addr \
-    pm.dexopt.bg-dexopt=speed-profile \
-    pm.dexopt.install=verify \
-    pm.dexopt.install-bulk=verify
-
-PRODUCT_VENDOR_PROPERTIES += \
-    debug.renderengine.backend=gles \
-    debug.sf.enable_gl_backpressure=0 \
-    ro.hardware.egl=mali \
-    ro.opengles.version=131072 \
-    ro.zygote.disable_gl_preload=true \
-    ro.bq.gpu_to_cpu_unsupported=1 \
-    debug.hwui.render_dirty_regions=false \
-    persist.media.treble_omx=true \
-    wifi.interface=wlan0 \
-    ro.hw_timeout_multiplier=2 \
-    ro.config.small_battery=true \
-    ro.adb.nonblocking_ffs=false
 
 # Low-RAM Go defaults, Dalvik heap & proprietary vendor tree
 $(call inherit-product, $(SRC_TARGET_DIR)/product/product_launched_with_k.mk)

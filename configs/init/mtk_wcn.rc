@@ -18,7 +18,6 @@ on boot
     chown system media /dev/fm
     chmod 0666 /dev/fm
     chmod 0666 /dev/devmap
-    chmod 0666 /dev/fm
     chmod 0666 /dev/MTK_SMI
     chmod 0666 /dev/Vcodec
     chmod 0666 /dev/camera-fdvt

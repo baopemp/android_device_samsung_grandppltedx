@@ -2,15 +2,16 @@ service vendor.ril-daemon /vendor/bin/hw/rild -l /vendor/lib/libsec-ril.so
     class main
     user root
     group radio cache inet misc audio log readproc wakelock system
+    setenv GRANDPPLTEDX_RIL_SLOT 1
     setenv LD_PRELOAD /vendor/lib/libmtk_ril_shim.so
 
 service vendor.ril-daemon2 /vendor/bin/hw/rild -c 2 -l /vendor/lib/libsec-ril-dsds.so
     class main
     user root
     group radio cache inet misc audio log readproc wakelock system
-    setenv LD_LIBRARY_PATH /vendor/lib/rild2:/vendor/lib:/system/lib
+    setenv GRANDPPLTEDX_RIL_SLOT 2
     setenv LD_PRELOAD /vendor/lib/libmtk_ril_shim.so
     disabled
 
-on property:ril.RildInit=1
+on property:ril.RildInit=1 && property:persist.radio.multisim.config=dsds
     start vendor.ril-daemon2

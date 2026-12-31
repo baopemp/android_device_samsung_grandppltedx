@@ -1,4 +1,0 @@
-runtime_resource_overlay {
-    name: "grandppltedx_buttons_rro",
-    product_specific: true,
-}

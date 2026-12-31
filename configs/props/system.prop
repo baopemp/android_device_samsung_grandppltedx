@@ -1,0 +1,31 @@
+# Display & UI (540x960 qHD, 5.0" PLS TFT, 240 dpi hdpi)
+ro.sf.lcd_density=240
+is_expressive_design_enabled=true
+debug.hwui.use_partial_updates=false
+debug.hwui.app_memory_policy=extremelowram
+persist.sys.sf.disable_blurs=1
+
+# Dual SIM (4G+2G DSDS) & Native VoLTE / IMS
+persist.radio.multisim.config=dsds
+ro.telephony.sim_slots.count=2
+ro.telephony.default_network=9,9
+persist.dbg.ims_volte_enable=1
+persist.dbg.volte_avail_ovr=1
+ro.mtk_ims_support=1
+ro.mtk_volte_support=1
+
+# Low-RAM (1.5 GB LPDDR3 + 512 MB zRAM) & Quad Cortex-A53 tuning
+ro.config.low_ram=true
+ro.lmk.use_psi=false
+ro.lmk.critical_upgrade=true
+ro.lmk.downgrade_pressure=60
+ro.config.max_starting_bg=4
+dalvik.vm.dex2oat-threads=4
+dalvik.vm.boot-dex2oat-threads=4
+pm.dexopt.bg-dexopt=speed-profile
+pm.dexopt.install=verify
+pm.dexopt.install-bulk=verify
+
+# Bluetooth & ADB diagnostics
+ro.bt.bdaddr_path=/efs/bluetooth/bt_addr
+persist.log.tag.AdbDebuggingManager=S

@@ -143,11 +143,8 @@ vendor/lib/egl/libEGL_mali.so
 vendor/lib/egl/libGLES_mali.so
 vendor/lib/egl/libGLESv1_CM_mali.so
 vendor/lib/egl/libGLESv2_mali.so
-vendor/lib/hw/audio.primary.mt6735.so
 vendor/lib/hw/audio.primary.mt6737t.so
-vendor/lib/hw/camera.mt6735.so
 vendor/lib/hw/gralloc.mt6735.so
-vendor/lib/hw/hwcomposer.mt6735.so
 vendor/lib/hw/sensors.mt6735.so
 vendor/lib/libaed.so
 vendor/lib/libaudio_param_parser.so
@@ -171,15 +168,11 @@ vendor/lib/libged.so
 vendor/lib/libgpu_aux.so
 vendor/lib/libgralloc_extra.so
 vendor/lib/libhwm.so
-vendor/lib/libion.so
 vendor/lib/libion_mtk.so
-vendor/lib/libion_orig.so
 vendor/lib/libm4u.so
 vendor/lib/libmrdump.so
 vendor/lib/libmsbc_mtk.so
-vendor/lib/libmtk_aud_shim.so
 vendor/lib/libmtk_drvb.so
-vendor/lib/libmtk_ril_shim.so
 vendor/lib/libmtklimiter.so
 vendor/lib/libmtkshifter.so
 vendor/lib/libnvram.so
@@ -187,17 +180,13 @@ vendor/lib/libnvram_daemon_callback.so
 vendor/lib/libnvram_platform.so
 vendor/lib/libnvram_sec.so
 vendor/lib/libprotobuf-cpp-full.so
-vendor/lib/libprotobuf-cpp-full-6.33.5.so
 vendor/lib/libsecaudioinfo.so
-vendor/lib/libsecion.so
 vendor/lib/libsecnativefeature.so
 vendor/lib/libsec-ril.so
 vendor/lib/libsecril-cl-gps.so
 vendor/lib/libsecril-client.so
 vendor/lib/libsec-ril-dsds.so
-vendor/lib/libsecril-shim.so
 vendor/lib/libspeech_enh_lib.so
-vendor/lib/libux.so
 vendor/lib/mtk_cam/camera.mt6737t.so
 vendor/lib/mtk_cam/lib3a.so
 vendor/lib/mtk_cam/lib3a_sample.so
@@ -241,7 +230,6 @@ vendor/lib/mtk_cam/libmatv_cust.so
 vendor/lib/mtk_cam/libmmsdkservice.feature.so
 vendor/lib/mtk_cam/libmmsdkservice.so
 vendor/lib/mtk_cam/libmp4enc_sa.ca7.so
-vendor/lib/mtk_cam/libmtk_cam_shim.so
 vendor/lib/mtk_cam/libmtk_drvb.so
 vendor/lib/mtk_cam/libmtk_mmutils.so
 vendor/lib/mtk_cam/libmtkcamera_client.so
@@ -251,8 +239,6 @@ vendor/lib/mtk_cam/libnvramagentclient.so
 vendor/lib/mtk_cam/libperfservicenative.so
 vendor/lib/mtk_cam/libpq_prot.so
 vendor/lib/mtk_cam/libpqservice.so
-vendor/lib/mtk_cam/libshim_kitkat.so
-vendor/lib/mtk_cam/libskia.so
 vendor/lib/mtk_cam/libutils.so
 vendor/lib/mtk_cam/libvc1dec_sa.ca7.so
 vendor/lib/mtk_cam/libvcodec_oal.so
@@ -275,4 +261,3 @@ vendor/lib/mtk_omx/libvcodec_oal.so
 vendor/lib/mtk_omx/libvcodec_utility.so
 vendor/lib/mtk_omx/libvcodecdrv.so
 vendor/lib/mtk_omx/libvp8dec_sa.ca7.so
-vendor/lib/rild2/libril.so

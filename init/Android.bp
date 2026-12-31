@@ -1,0 +1,11 @@
+cc_library_static {
+    name: "libinit_grandppltedx",
+    recovery_available: true,
+    srcs: ["init_grandppltedx.cpp"],
+    include_dirs: [
+        "system/core/init",
+    ],
+    header_libs: [
+        "libbase_headers",
+    ],
+}

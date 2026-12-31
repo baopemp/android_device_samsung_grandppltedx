@@ -17,8 +17,13 @@
 static int is_rild2(void) {
     static int cached = -1;
     if (cached < 0) {
-        const char *lp = getenv("LD_LIBRARY_PATH");
-        cached = (lp && strstr(lp, "rild2") != NULL) ? 1 : 0;
+        const char *slot = getenv("GRANDPPLTEDX_RIL_SLOT");
+        if (slot && strcmp(slot, "2") == 0) {
+            cached = 1;
+        } else {
+            const char *lp = getenv("LD_LIBRARY_PATH");
+            cached = (lp && strstr(lp, "rild2") != NULL) ? 1 : 0;
+        }
     }
     return cached;
 }

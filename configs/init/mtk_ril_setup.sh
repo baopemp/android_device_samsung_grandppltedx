@@ -79,7 +79,7 @@ set_bt_addr
 
 if [ "$MODE" = "pre" ]; then
     RRO_STAMP="/data/misc/.grandppltedx_rro_stamp"
-    CUR_STAMP="20261230-volte1"
+    CUR_STAMP="20261231-native1"
     if [ "$(cat "$RRO_STAMP" 2>/dev/null)" != "$CUR_STAMP" ]; then
         rm -f /data/resource-cache/*.idmap /data/system/overlays.xml /data/user_de/0/com.android.phone/files/carrierconfig-*.xml
         mkdir -p /data/misc

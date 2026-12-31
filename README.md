@@ -1,6 +1,6 @@
 # LineageOS 24.0 (Android 17) Device Tree for Samsung Galaxy J2 Prime / Grand Prime+ (`grandppltedx`)
 
-Native LineageOS 24.0 (Android 17, `CP2A.260605.016`) device configuration for the Samsung Galaxy J2 Prime / Grand Prime+ (`SM-G532G`, `SM-G532F`, `SM-G532M`, `SM-G532MT`).
+Native source-built LineageOS 24.0 (Android 17, `CP2A.260605.016`) device configuration for the Samsung Galaxy J2 Prime / Grand Prime+ (`SM-G532G`, `SM-G532F`, `SM-G532M`, `SM-G532MT`).
 
 The earlier LineageOS 11.0 tree lives on the `cm-11.0` branch of this repository. Prebuilt binary-port alpha releases and Odin/TWRP partition packages are published at [grandppltedx-los24](https://github.com/baopemp/grandppltedx-los24).
 
@@ -12,27 +12,36 @@ The earlier LineageOS 11.0 tree lives on the `cm-11.0` branch of this repository
 | GPU | ARM Mali-T720 MP2 (OpenGL ES 2.0 `r7p0`, 598 MHz) |
 | Memory | 1.5 GB LPDDR3 + 512 MB `zram0` |
 | Storage | 8 GB eMMC (repartitioned to 2 GiB `/system`, 64 MiB `/cache`, ~5.03 GiB `/data`) + microSD |
-| Display | 5.0" PLS TFT, 540x960 (qHD), 59.71 Hz |
+| Display | 5.0" PLS TFT, 540x960 (qHD, `240 dpi` `hdpi`), 59.71 Hz |
+| Battery | 2600 mAh removable Li-Ion |
 | Kernel | Linux `3.18.140-baopemp-a17` (64-bit Binder, `memfd_create` backport, XFRM IPsec ESP) |
+
+## Source-compiled hardware layer
+
+Every custom wrapper, shim, and platform HAL is compiled from source by Soong rather than shipped as prebuilt binaries:
+
+* Graphics & ION: `hwcomposer.mt6735` (3-band RT `SCHED_FIFO` NEON triple-buffered framebuffer HWC), `libux` (Mali `android::Region` bridge), and native `libion` (`ion_legacy.c` for Linux 3.18) with source-patched `C2AllocatorIon.cpp` ashmem fallback
+* Audio, Camera & Power: `audio.primary.mt6735`, `libmtk_aud_shim`, `camera.mt6735`, `libmtk_cam_shim` (with Soong-managed `libshim_kitkat.so` and `libskia.so` symlinks), and `power.mt6735` (interactive CPU boost & battery saver profiles)
+* Telephony, Init & Dual SIM: native `rild` and Samsung `libril` (`android.hardware.radio@1.4`, `ISap@1.1`, `IOemHook@1.0`) with source-level `physicalSlotId` Dual-SIM assignment, `libmtk_ril_shim` (P-CSCF, `v6->v11`, USIM 3GPP AKA, LTE/DDS bridges), and native C++ `libinit_grandppltedx` (`vendor_load_properties()` multi-variant G532G/F/M/MT & `/proc/simslot_count` detection)
+* Lights, Wi-Fi & System HALs: native Android 17 AIDL `android.hardware.light-service.lineage` (`/sys/class/backlight/panel/brightness`), AIDL `android.hardware.wifi-service` + `wpa_supplicant` + `hostapd` + `wificond`, `android.hardware.audio.service`, `android.hardware.bluetooth@1.0`, `android.hardware.camera.provider@2.4`, `android.hardware.health@2.1`, `android.hardware.power@1.0`, `android.hardware.sensors@1.0`, `android.hardware.usb@1.3-service.basic`, `android.hardware.vibrator-service.legacy`
+* Overlays & Properties: source-compiled `DEVICE_PACKAGE_OVERLAYS` (`overlay/` with accurate `2600 mAh` MT6737T `power_profile.xml`, Material 3 rounded corners, VoLTE/IMS/LTE CarrierConfig, and `overlay-lineage/` hardware keys) plus separated `configs/props/system.prop` and `configs/props/vendor.prop`
 
 ## Repository layout
 
 | Path | Contents |
 | :--- | :--- |
 | `AndroidProducts.mk`, `BoardConfig.mk`, `device.mk`, `lineage_grandppltedx.mk` | Core LineageOS 24.0 product and board configuration (`lineage_grandppltedx-cp2a-userdebug`) |
+| `hal/` | Soong `Android.bp` and C/C++/Kotlin sources for `hwcomposer.mt6735`, `libux`, `audio.primary.mt6735`, `libmtk_aud_shim`, `camera.mt6735`, `libmtk_cam_shim`, `libmtk_ril_shim`, `power.mt6735`, and `PhhIms` Android 17 patches |
+| `init/` | Native C++ `libinit_grandppltedx` (`vendor_load_properties()`) for automatic `SM-G532G/F/M/MT` variant and single/dual-SIM detection |
+| `bluetooth/`, `include/` | MT6627 Bluetooth build config (`bdroid_buildcfg.h`) and Samsung RIL 1.4 header (`include/telephony/ril.h`) |
+| `overlay/`, `overlay-lineage/` | Source-compiled framework (`power_profile.xml`, `config.xml`), Telephony, CarrierConfig, and LineageSDK overlays |
+| `configs/` | `props/` (`system.prop`, `vendor.prop`), `audio/`, `wifi/`, `hostapd/`, `media/`, `init/` (plus vendor service overrides), `ims/`, `keylayout/` |
 | `rootdir/` | `fstab.mt6735`, `init.mt6735.rc`, `ueventd.mt6735.rc` |
-| `configs/audio/` | MT6737T `audio_policy_configuration.xml`, `audio_device.xml`, `audio_em.xml` |
-| `configs/media/` | `media_codecs.xml`, `media_profiles.xml`, `mediacodec.policy`, `mtk_omx_core.cfg` |
-| `configs/init/` | USB gadget modes, `mtk_perf.rc`, `mtk_wcn.rc`, `mtk_ril.rc`, `mtk_variant.rc`, and vendor HAL service overrides |
-| `configs/ims/` | Samsung CSC `others.xml`, IMS feature/privapp/default permissions, hidden-API whitelist |
-| `configs/keylayout/` | Hardware Home/Back/Recents and touchscreen keymaps |
-| `rro_overlays/` | Soong RRO packages (`buttons_rro`, `carrierconfig_rro`, `ims_rro`, `rounded_rro`) |
-| `hal/` | C/C++/Kotlin sources for MT6737T HWC, Audio, Camera, RIL, ION, Mali, and Android 17 `PhhIms` patches |
-| `patches/` | Upstream Android 17 legacy-kernel patch runner and MT6737T source patches (`vold`, Bluetooth HCI, Codec2 ashmem) |
+| `patches/` | Upstream Android 17 legacy-kernel patch runner, minimal `cts/libs/json` + `hardware/samsung/ril` fetchers, and MT6737T source patches (`vold`, Bluetooth HCI, Codec2 ashmem, Dual-SIM `libril`) |
 | `local_manifests/` | Trimmed 32-bit single-ABI `grandppltedx-24.0.xml` manifest pinning GLES 2 WebView 145 |
 | `partitions/` | 2 GiB `/system` GPT partition tables (`pgpt_2g_sys.bin`, `pgpt_2g_sys.tar`, `sgpt_2g_sys.bin`) |
-| `tools/` | Kernel configurator (`build_a17_kernel.py`), ELF section header helper (`add_shdr5.py`), and blob patchers |
-| `proprietary-files.txt`, `extract-files.sh` | MT6737T proprietary blob manifest and vendor tree generator (`vendor/samsung/grandppltedx`) |
+| `tools/` | Kernel configurator (`build_a17_kernel.py`), ELF section header helper (`add_shdr5.py`), and stock blob patchers |
+| `proprietary-files.txt`, `extract-files.sh` | Stock Samsung/MediaTek proprietary blob manifest and vendor tree generator (`vendor/samsung/grandppltedx`) |
 
 ## Building from source
 
@@ -46,13 +55,13 @@ curl -fsSL https://raw.githubusercontent.com/baopemp/android_device_samsung_gran
 repo sync -c --depth=1 --no-tags --no-clone-bundle --force-sync -j4
 ```
 
-2. Apply upstream legacy-kernel patches (`rINanDO/galaxys2-patches` LOS-24.0) and MT6737T source patches (`system/vold`, `packages/modules/Bluetooth`, `frameworks/av` Codec2 ashmem):
+2. Fetch minimal `cts/libs/json` + `hardware/samsung/ril` and apply all Android 17 legacy-kernel and MT6737T source patches:
 
 ```bash
 bash device/samsung/grandppltedx/patches/apply-patches.sh "$(pwd)"
 ```
 
-3. Stage proprietary blobs (`vendor/samsung/grandppltedx`) from a running device via ADB or an extracted dump directory, and place your compiled `3.18.140-baopemp-a17` kernel at `device/samsung/grandppltedx/prebuilt/zImage`:
+3. Extract stock Samsung/MediaTek proprietary blobs (`vendor/samsung/grandppltedx`) from a running device via ADB or a local dump, and stage your `3.18.140-baopemp-a17` kernel at `device/samsung/grandppltedx/prebuilt/zImage` (compiled from `almondnguyen/android_kernel_samsung_grandppltedx` + `linux-stable v3.18.140` using `tools/build_a17_kernel.py` and GCC 4.9, since Android 17 removed GCC 4.9 for inline Linux 3.18 builds):
 
 ```bash
 bash device/samsung/grandppltedx/extract-files.sh /path/to/grandppltedx_dump
@@ -68,24 +77,6 @@ lunch lineage_grandppltedx-cp2a-userdebug
 mka systemimage -j$(nproc)
 ```
 
-## Hardware status
-
-Working on `SM-G532G` (RIL also confirmed on `SM-G532F`):
-
-* Automatic multi-variant identity (`SM-G532G`, `SM-G532F`, `SM-G532M`, `SM-G532MT`) at `early-init`
-* Display, touch, bootanimation, Material 3 Expressive UI, rounded corners, screen-aware Mali-T720 GPU boosting, 3-band RT (`SCHED_FIFO`) NEON triple-buffered framebuffer HWC (`59.71 Hz`)
-* Speaker, microphone, MP3/AAC/AAudio playback (native Codec2 ashmem fallback), 1080p MP4 playback, MTK OMX hardware video codec registration (`OMX.MTK.`)
-* Dual SIM modem (`MT6737T` `md1`), IMEI, 4G LTE menu and mobile data (`rmnet0`), voice calls and speakerphone (`SpeechDriverLAD`), automatic 4G/3G baseband migration on DDS switch
-* Native VoLTE / IMS (`PhhIms` + `libmtk_ril_shim.so` P-CSCF/v6-to-v11/AKA bridges + `/system/csc/others.xml`): IMS PDN `rmnet1`, 3GPP USIM AKA, kernel IPsec ESP transport-mode SAs, `SIP/2.0 200 OK` registration, RFC 4566 CRLF `INVITE`/`UPDATE` SDPs
-* Rear and front cameras, JPEG capture, true-color MP4 video recording, Quick Settings torch
-* Wi-Fi (`wlan0`), Bluetooth (`CONSYS_6735`, A2DP unsolicited HCI opcode-mismatch and extended features page fixes in source), FM radio (`MT6627`), brightness, accelerometer/proximity sensors, vibrator, USB (ADB, MTP, PTP, RNDIS, MIDI, Accessory, Audio Source, Mass Storage), internal storage and microSD
-
-Known limitations:
-
-* Two-way VoLTE RTP audio requires verification on an active VoLTE-provisioned SIM
-* GPS (`/dev/stpgps` + `mnld`) is not bridged yet
-* MT6737T is 4G+2G DSDS hardware; the non-data standby SIM drops to 2G GSM
-
 ## Partition layout (2 GiB `/system`)
 
 | Partition | Size | Mount / Use |
@@ -99,6 +90,6 @@ Known limitations:
 ## Credits
 
 * LineageOS Project for Android 17 / LineageOS 24.0
-* [rINanDO/galaxys2-patches](https://github.com/rINanDO/galaxys2-patches) for the Linux 3.x/4.x Android 17 compatibility patches and `i9100` reference configuration
-* [almondnguyen/android_kernel_samsung_grandppltedx](https://github.com/almondnguyen/android_kernel_samsung_grandppltedx) for the `3.18.112` MT6737T kernel base
+* [rINanDO/galaxys2-patches](https://github.com/rINanDO/galaxys2-patches) and [rINanDO/android_hardware_samsung](https://github.com/rINanDO/android_hardware_samsung) for the Linux 3.x/4.x Android 17 compatibility patches and Samsung RIL 1.4 HAL
+* [almondnguyen/android_kernel_samsung_grandppltedx](https://github.com/almondnguyen/android_kernel_samsung_grandppltedx) and [almondnguyen/android_device_samsung_grandppltedx](https://github.com/almondnguyen/android_device_samsung_grandppltedx) for the MT6737T kernel base and stock `SM-G532G` reference configs (`power_profile.xml`, `bdroid_buildcfg.h`, Wi-Fi/hostapd overlays)
 * [phhusson/ims](https://github.com/phhusson/ims) for the userspace IMS/VoLTE stack base

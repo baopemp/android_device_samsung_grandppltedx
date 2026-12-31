@@ -1,0 +1,141 @@
+// Native source-compiled MT6737T HAL wrappers and shims for grandppltedx
+
+cc_library_shared {
+    name: "hwcomposer.mt6735",
+    relative_install_path: "hw",
+    vendor: true,
+    srcs: ["hwcomposer/hwcomposer_fb.c"],
+    cflags: [
+        "-O3",
+        "-Wno-error",
+        "-Wno-unused-parameter",
+        "-Wno-unused-function",
+        "-Wno-sign-compare",
+    ],
+    shared_libs: [
+        "liblog",
+        "libdl",
+    ],
+}
+
+cc_library_shared {
+    name: "libux",
+    vendor: true,
+    srcs: ["hwcomposer/mali_region_shim.c"],
+    cflags: [
+        "-O2",
+        "-Wno-error",
+        "-Wno-unused-parameter",
+    ],
+}
+
+cc_library_shared {
+    name: "audio.primary.mt6735",
+    relative_install_path: "hw",
+    vendor: true,
+    srcs: ["audio/audio_mtk_wrap.c"],
+    cflags: [
+        "-O2",
+        "-Wno-error",
+        "-Wno-unused-parameter",
+        "-Wno-unused-function",
+    ],
+    shared_libs: [
+        "liblog",
+        "libdl",
+    ],
+}
+
+cc_library_shared {
+    name: "libmtk_aud_shim",
+    vendor: true,
+    srcs: ["audio/mtk_aud_shim.c"],
+    cflags: [
+        "-O2",
+        "-Wno-error",
+        "-Wno-unused-parameter",
+    ],
+}
+
+cc_library_shared {
+    name: "camera.mt6735",
+    relative_install_path: "hw",
+    vendor: true,
+    srcs: ["camera/camera_mtk_wrap.c"],
+    cflags: [
+        "-O2",
+        "-Wno-error",
+        "-Wno-unused-parameter",
+        "-Wno-unused-function",
+    ],
+    shared_libs: [
+        "liblog",
+        "libdl",
+    ],
+}
+
+cc_library_shared {
+    name: "libmtk_cam_shim",
+    relative_install_path: "mtk_cam",
+    vendor: true,
+    stl: "libc++_static",
+    srcs: ["camera/mtk_cam_shim.cpp"],
+    cflags: [
+        "-O2",
+        "-Wno-error",
+        "-Wno-unused-parameter",
+        "-Wno-unused-function",
+    ],
+    shared_libs: [
+        "liblog",
+        "libdl",
+    ],
+}
+
+install_symlink {
+    name: "libmtk_cam_shim_kitkat_symlink",
+    vendor: true,
+    installed_location: "lib/mtk_cam/libshim_kitkat.so",
+    symlink_target: "libmtk_cam_shim.so",
+}
+
+install_symlink {
+    name: "libmtk_cam_shim_skia_symlink",
+    vendor: true,
+    installed_location: "lib/mtk_cam/libskia.so",
+    symlink_target: "libmtk_cam_shim.so",
+}
+
+cc_library_shared {
+    name: "libmtk_ril_shim",
+    vendor: true,
+    srcs: ["ril/mtk_ril_shim.c"],
+    cflags: [
+        "-O2",
+        "-Wno-error",
+        "-Wno-unused-parameter",
+        "-Wno-unused-function",
+    ],
+    shared_libs: [
+        "liblog",
+        "libdl",
+    ],
+}
+
+cc_library_shared {
+    name: "power.mt6735",
+    relative_install_path: "hw",
+    vendor: true,
+    srcs: ["power/power.c"],
+    cflags: [
+        "-O2",
+        "-Wall",
+        "-Werror",
+    ],
+    header_libs: [
+        "libhardware_headers",
+    ],
+    shared_libs: [
+        "liblog",
+    ],
+}

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Display & Material 3 Expressive rounded corners -->
+    <bool name="config_supportsRoundedCornersOnWindows">true</bool>
+    <dimen name="config_dialogCornerRadius">28dp</dimen>
+    <dimen name="config_buttonCornerRadius">20dp</dimen>
+    <dimen name="config_progressBarCornerRadius">8dp</dimen>
+
+    <!-- Panel backlight & absent hardware sensors/LEDs -->
+    <bool name="config_automatic_brightness_available">false</bool>
+    <bool name="config_enableBurnInProtection">false</bool>
+    <bool name="config_intrusiveNotificationLed">false</bool>
+    <bool name="config_useAttentionLight">false</bool>
+    <bool name="config_dozeAlwaysOnDisplayAvailable">false</bool>
+    <integer name="config_screenBrightnessSettingMinimum">10</integer>
+    <integer name="config_screenBrightnessSettingDefault">102</integer>
+    <integer name="config_screenBrightnessDim">10</integer>
+
+    <!-- Capacitive navigation keys -->
+    <bool name="config_showNavigationBar">false</bool>
+    <bool name="config_navBarCanMove">false</bool>
+
+    <!-- Power & suspend -->
+    <bool name="config_powerDecoupleAutoSuspendModeFromDisplay">true</bool>
+    <bool name="config_enableWifiDisplay">false</bool>
+
+    <!-- Connectivity & tethering -->
+    <string-array translatable="false" name="config_tether_usb_regexs">
+        <item>"rndis\\d"</item>
+    </string-array>
+    <string-array translatable="false" name="config_tether_wifi_regexs">
+        <item>"wlan0"</item>
+        <item>"ap0"</item>
+    </string-array>
+    <string-array translatable="false" name="config_tether_bluetooth_regexs">
+        <item>"bt-pan"</item>
+    </string-array>
+
+    <!-- Telephony & native VoLTE / IMS -->
+    <bool name="config_voice_capable">true</bool>
+    <bool name="config_sms_capable">true</bool>
+    <bool name="config_device_volte_available">true</bool>
+    <bool name="config_carrier_volte_available">true</bool>
+    <bool name="config_use_voip_mode_for_ims">true</bool>
+    <bool name="config_switch_phone_on_voice_reg_state_change">false</bool>
+</resources>
