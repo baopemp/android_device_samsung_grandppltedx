@@ -11,7 +11,7 @@ on post-fs-data
 on boot
     chown system radio /dev/wmtdetect
     chmod 0660 /dev/wmtdetect
-    chown root system /dev/wmtWifi
+    chown wifi wifi /dev/wmtWifi
     chmod 0660 /dev/wmtWifi
     chown bluetooth bluetooth /dev/stpbt
     chmod 0666 /dev/stpbt
@@ -44,6 +44,8 @@ on property:dev.bootcomplete=1
     chmod 0666 /dev/devmap
 
 on property:sys.boot_completed=1
+    chown wifi wifi /dev/wmtWifi
+    chmod 0660 /dev/wmtWifi
     chown bluetooth bluetooth /dev/stpbt
     chmod 0666 /dev/stpbt
     chown system media /dev/fm

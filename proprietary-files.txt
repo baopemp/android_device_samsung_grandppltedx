@@ -26,6 +26,7 @@ system/etc/firmware/WIFI
 system/etc/firmware/WIFI_RAM_CODE_6735
 system/etc/firmware/WMT_SOC.cfg
 system/lib/libfmjni.so
+system/lib/libion_mtx.so
 system/priv-app/PhhIms/lib/arm/librnnoise_jni.so
 vendor/bin/ccci_fsd
 vendor/bin/ccci_mdinit
@@ -146,12 +147,15 @@ vendor/lib/egl/libGLESv2_mali.so
 vendor/lib/hw/audio.primary.mt6737t.so
 vendor/lib/hw/gralloc.mt6735.so
 vendor/lib/hw/sensors.mt6735.so
+vendor/lib/lib_SamsungRec_V06002.so
 vendor/lib/libaed.so
+vendor/lib/libaudio-ril.so
 vendor/lib/libaudio_param_parser.so
 vendor/lib/libaudiocompensationfilter.so
 vendor/lib/libaudiocomponentengine.so
 vendor/lib/libaudiocomponentenginec.so
 vendor/lib/libaudiocustparam.so
+vendor/lib/libaudiotoolkit.so
 vendor/lib/libbessound_hd_mtk.so
 vendor/lib/libblisrc.so
 vendor/lib/libblisrc32.so
@@ -165,10 +169,12 @@ vendor/lib/libdpframework.so
 vendor/lib/libfile_op.so
 vendor/lib/libfmcust.so
 vendor/lib/libged.so
+vendor/lib/libgex.so
 vendor/lib/libgpu_aux.so
 vendor/lib/libgralloc_extra.so
 vendor/lib/libhwm.so
 vendor/lib/libion_mtk.so
+vendor/lib/libion_mtx.so
 vendor/lib/libm4u.so
 vendor/lib/libmrdump.so
 vendor/lib/libmsbc_mtk.so
@@ -180,6 +186,8 @@ vendor/lib/libnvram_daemon_callback.so
 vendor/lib/libnvram_platform.so
 vendor/lib/libnvram_sec.so
 vendor/lib/libprotobuf-cpp-full.so
+vendor/lib/librecordalive.so
+vendor/lib/libsamsungDiamondVoiceExtSwb.so
 vendor/lib/libsecaudioinfo.so
 vendor/lib/libsecnativefeature.so
 vendor/lib/libsec-ril.so
@@ -187,6 +195,8 @@ vendor/lib/libsecril-cl-gps.so
 vendor/lib/libsecril-client.so
 vendor/lib/libsec-ril-dsds.so
 vendor/lib/libspeech_enh_lib.so
+vendor/lib/libtinycompress.so
+vendor/lib/libtinyxml.so
 vendor/lib/mtk_cam/camera.mt6737t.so
 vendor/lib/mtk_cam/lib3a.so
 vendor/lib/mtk_cam/lib3a_sample.so

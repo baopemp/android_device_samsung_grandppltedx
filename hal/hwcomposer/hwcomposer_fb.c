@@ -1298,6 +1298,7 @@ static int hwc_open(const hw_module_t *module, const char *name, hw_device_t **d
 
     ctx->ion_fd = -1;
     void *ion_lib = dlopen("/system/lib/libion_mtx.so", RTLD_NOW);
+    if (!ion_lib) ion_lib = dlopen("/vendor/lib/libion_mtx.so", RTLD_NOW);
     if (ion_lib) {
         int (*ion_open_fn)(const char *) = (int (*)(const char *))dlsym(ion_lib, "mt_ion_open");
         ctx->ion_flush_all = (int (*)(int))dlsym(ion_lib, "ion_cache_sync_flush_all");
