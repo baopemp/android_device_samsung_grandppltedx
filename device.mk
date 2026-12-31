@@ -22,13 +22,13 @@ DONT_UNCOMPRESS_PRIV_APPS_DEXS := true
 
 # Core apps, IMS & removals
 PRODUCT_PACKAGES += \
+    Aperture \
     Launcher3QuickStepGo \
-    OpenCamera \
     FMRadio \
     PhhIms \
     RemovePackages
 
-# Source-compiled MT6737T HAL wrappers, shims & native RIL/ION
+# Source-compiled MT6737T HAL wrappers, shims & native RIL/ION/GPS
 PRODUCT_PACKAGES += \
     hwcomposer.mt6735 \
     libux \
@@ -40,7 +40,11 @@ PRODUCT_PACKAGES += \
     libmtk_cam_shim \
     libmtk_cam_shim_kitkat_symlink \
     libmtk_cam_shim_skia_symlink \
+    libmtk_gps_shim \
+    libmtk_omx_shim \
+    libcurl.vendor \
     libmtk_ril_shim \
+    mtk_charger \
     power.mt6735 \
     rild \
     libril
@@ -67,6 +71,8 @@ PRODUCT_PACKAGES += \
     android.hardware.keymaster@3.0-impl \
     android.hardware.keymaster@3.0-service \
     android.hardware.gatekeeper@1.0-service.software \
+    android.hardware.gnss@1.0-impl \
+    android.hardware.gnss@1.0-service \
     android.hardware.health@2.1-service \
     android.hardware.health@2.1-impl \
     android.hardware.light-service.lineage \
@@ -77,6 +83,7 @@ PRODUCT_PACKAGES += \
     android.hardware.sensors@1.0-service \
     android.hardware.usb@1.3-service.basic \
     android.hardware.vibrator-service.legacy \
+    vibrator.default \
     android.hardware.drm@1.0-impl \
     android.hardware.drm@1.0-service-lazy
 
@@ -100,9 +107,15 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/rootdir/fstab.mt6735:$(TARGET_COPY_OUT_RAMDISK)/fstab.mt6735 \
     $(DEVICE_PATH)/rootdir/fstab.mt6735:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.mt6735 \
     $(DEVICE_PATH)/rootdir/init.mt6735.rc:root/init.mt6735.rc \
-    $(DEVICE_PATH)/rootdir/ueventd.mt6735.rc:root/ueventd.mt6735.rc \
+    $(DEVICE_PATH)/rootdir/ueventd.mt6735.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.rc \
     $(DEVICE_PATH)/configs/keylayout/gpio_keys.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/gpio_keys.kl \
+    $(DEVICE_PATH)/configs/keylayout/mtk-kpd.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/mtk-kpd.kl \
+    $(DEVICE_PATH)/configs/keylayout/ACCDET.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/ACCDET.kl \
     $(DEVICE_PATH)/configs/keylayout/sec_touchscreen.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/sec_touchscreen.kl
+
+# GPS / GNSS configuration
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/configs/gps/agps_profiles_conf2.xml:$(TARGET_COPY_OUT_VENDOR)/etc/agps_profiles_conf2.xml
 
 # Wi-Fi & Hotspot configuration
 PRODUCT_COPY_FILES += \
@@ -141,12 +154,14 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/configs/init/mtk_variant_init.sh:$(TARGET_COPY_OUT_SYSTEM)/bin/mtk_variant_init.sh \
     $(DEVICE_PATH)/configs/init/mtk_wcn.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/mtk_wcn.rc \
     $(DEVICE_PATH)/configs/init/mtk_wifi_init.sh:$(TARGET_COPY_OUT_SYSTEM)/bin/mtk_wifi_init.sh \
+    $(DEVICE_PATH)/configs/init/mtk_gps.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/mtk_gps.rc \
     $(DEVICE_PATH)/configs/init/mtk_ril.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/mtk_ril.rc \
     $(DEVICE_PATH)/configs/init/mtk_ril_setup.sh:$(TARGET_COPY_OUT_SYSTEM)/bin/mtk_ril_setup.sh \
     $(DEVICE_PATH)/configs/init/rild.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/rild.rc \
     $(DEVICE_PATH)/configs/init/vendor/android.hardware.audio.service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.audio.service.rc \
     $(DEVICE_PATH)/configs/init/vendor/android.hardware.bluetooth@1.0-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.bluetooth@1.0-service.rc \
     $(DEVICE_PATH)/configs/init/vendor/android.hardware.camera.provider@2.4-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.camera.provider@2.4-service.rc \
+    $(DEVICE_PATH)/configs/init/vendor/android.hardware.gnss@1.0-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.gnss@1.0-service.rc \
     $(DEVICE_PATH)/configs/init/vendor/android.hardware.media.omx@1.0-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.media.omx@1.0-service.rc
 
 # IMS / VoLTE permissions & CSC
@@ -166,6 +181,7 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.camera.flash-autofocus.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.flash-autofocus.xml \
     frameworks/native/data/etc/android.hardware.camera.front.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.front.xml \
     frameworks/native/data/etc/android.hardware.camera.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.xml \
+    frameworks/native/data/etc/android.hardware.location.gps.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.location.gps.xml \
     frameworks/native/data/etc/android.hardware.sensor.accelerometer.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.accelerometer.xml \
     frameworks/native/data/etc/android.hardware.sensor.proximity.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.proximity.xml \
     frameworks/native/data/etc/android.hardware.telephony.gsm.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.gsm.xml \

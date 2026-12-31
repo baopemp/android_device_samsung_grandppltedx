@@ -174,6 +174,9 @@ struct fb_hwc_ctx {
     uint32_t wp_hash;
     int wp_sx, wp_sy, wp_sw, wp_sh, wp_dw, wp_dh;
     int cur_buf;
+    buffer_handle_t fb_slot_h[4];
+    int fb_slot_idx[4];
+    int fb_slot_cnt;
     int num_bufs;
     int swap_rb;
     int ion_fd;
@@ -298,7 +301,7 @@ static uint32_t get_handle_stride(buffer_handle_t h, int fallback_w) {
 }
 
 static int can_overlay_layer(const hwc_layer_1_t *l, int screen_w, int screen_h) {
-    if (l->handle && (l->flags & 1u)) return 0; /* HWC_SKIP_LAYER on real buffer */
+    if (l->flags & 1u) return 0; /* HWC_SKIP_LAYER (including solid/ColorFade) -> full zero-copy GLES */
     if (l->transform != 0) return 0;
     if (l->blending != HWC_BLENDING_NONE &&
         l->blending != HWC_BLENDING_PREMULT &&
@@ -488,6 +491,41 @@ static void blit_layer_band(uint8_t *dst_base, uint32_t dst_stride, int screen_w
                        copy_bytes);
             }
         }
+        return;
+    }
+
+    if (sw == dw && sh == dh && opaque && swap_rb) {
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+        uint8x8_t v255 = vdup_n_u8(255);
+        for (int y = 0; y < dh; y++) {
+            const uint8_t *sr = src_base + (size_t)(sy + y) * src_stride + (size_t)sx * 4u;
+            uint8_t *dr = dst_base + (size_t)(dt + y) * dst_stride + (size_t)dl * 4u;
+            int x = 0;
+            for (; x + 7 < dw; x += 8) {
+                uint8x8x4_t px = vld4_u8(sr + (size_t)x * 4u);
+                uint8x8_t tmp = px.val[0];
+                px.val[0] = px.val[2];
+                px.val[2] = tmp;
+                px.val[3] = v255;
+                vst4_u8(dr + (size_t)x * 4u, px);
+            }
+            const uint32_t *spx = (const uint32_t *)sr;
+            uint32_t *dpx = (uint32_t *)dr;
+            for (; x < dw; x++) {
+                uint32_t p = spx[x];
+                dpx[x] = 0xFF000000u | ((p & 0xFFu) << 16) | (p & 0xFF00u) | ((p >> 16) & 0xFFu);
+            }
+        }
+#else
+        for (int y = 0; y < dh; y++) {
+            const uint32_t *spx = (const uint32_t *)(src_base + (size_t)(sy + y) * src_stride + (size_t)sx * 4u);
+            uint32_t *dpx = (uint32_t *)(dst_base + (size_t)(dt + y) * dst_stride + (size_t)dl * 4u);
+            for (int x = 0; x < dw; x++) {
+                uint32_t p = spx[x];
+                dpx[x] = 0xFF000000u | ((p & 0xFFu) << 16) | (p & 0xFF00u) | ((p >> 16) & 0xFFu);
+            }
+        }
+#endif
         return;
     }
 
@@ -739,11 +777,7 @@ static int hwc_prepare(hwc_composer_device_1_t *dev, size_t numDisplays, hwc_dis
     for (size_t i = 0; i < d->numHwLayers; i++) {
         if (d->hwLayers[i].compositionType == HWC_FRAMEBUFFER_TARGET) continue;
         if (use_ovl) {
-            if (!d->hwLayers[i].handle && (d->hwLayers[i].flags & 1u)) {
-                d->hwLayers[i].compositionType = HWC_FRAMEBUFFER;
-            } else {
-                d->hwLayers[i].compositionType = HWC_OVERLAY;
-            }
+            d->hwLayers[i].compositionType = HWC_OVERLAY;
         } else {
             d->hwLayers[i].compositionType = HWC_FRAMEBUFFER;
         }
@@ -856,6 +890,54 @@ static void *band_worker_loop(void *arg) {
     return NULL;
 }
 
+static int find_fb_alias_slot(fb_hwc_ctx_t *ctx, buffer_handle_t h, int w, int h_px) {
+    for (int i = 0; i < ctx->fb_slot_cnt; i++) {
+        if (ctx->fb_slot_h[i] == h) return ctx->fb_slot_idx[i];
+    }
+    int found = -1;
+    void *vaddr = NULL;
+    if (ctx->gralloc->lock(ctx->gralloc, h, 0x3, 0, 0, w, h_px, &vaddr) == 0 && vaddr) {
+        size_t fsz = (size_t)h_px * ctx->finfo.line_length;
+        volatile uint32_t *vp = (volatile uint32_t *)vaddr;
+        uint32_t orig = vp[0];
+        uint32_t magic = orig ^ 0x5A3C96A5u;
+        vp[0] = magic;
+        __sync_synchronize();
+#if defined(__arm__)
+        __asm__ __volatile__("dsb sy" ::: "memory");
+#endif
+        for (int b = 0; b < ctx->num_bufs; b++) {
+            volatile uint32_t *fp = (volatile uint32_t *)(ctx->fb_map + (size_t)b * fsz);
+            if (fp[0] == magic) {
+                found = b;
+                break;
+            }
+        }
+        vp[0] = orig;
+        __sync_synchronize();
+#if defined(__arm__)
+        __asm__ __volatile__("dsb sy" ::: "memory");
+#endif
+        ctx->gralloc->unlock(ctx->gralloc, h);
+    }
+    if (ctx->fb_slot_cnt < 4) {
+        ctx->fb_slot_h[ctx->fb_slot_cnt] = h;
+        ctx->fb_slot_idx[ctx->fb_slot_cnt] = found;
+        ctx->fb_slot_cnt++;
+    }
+    LOGI("fb_target alias probe: handle=%p -> fb0_slot=%d", h, found);
+    return found;
+}
+
+static void drain_pan_thread(fb_hwc_ctx_t *ctx) {
+    if (ctx->num_bufs <= 1) return;
+    pthread_mutex_lock(&ctx->pan_lock);
+    while (!ctx->stop_thread && (ctx->pan_pending || ctx->pan_inflight_buf >= 0)) {
+        pthread_cond_wait(&ctx->pan_cond, &ctx->pan_lock);
+    }
+    pthread_mutex_unlock(&ctx->pan_lock);
+}
+
 static int hwc_set(hwc_composer_device_1_t *dev, size_t numDisplays, hwc_display_contents_1_t **displays) {
     fb_hwc_ctx_t *ctx = (fb_hwc_ctx_t *)dev;
     if (!displays || numDisplays == 0 || !displays[0]) return 0;
@@ -884,6 +966,14 @@ static int hwc_set(hwc_composer_device_1_t *dev, size_t numDisplays, hwc_display
     int w = (int)ctx->vinfo.xres;
     int h = (int)ctx->vinfo.yres;
     int next_buf = (ctx->num_bufs > 1) ? ((ctx->cur_buf + 1) % ctx->num_bufs) : 0;
+    if (ctx->num_bufs > 1) {
+        pthread_mutex_lock(&ctx->pan_lock);
+        while (!ctx->stop_thread &&
+               (next_buf == ctx->pan_display_buf || next_buf == ctx->pan_inflight_buf)) {
+            pthread_cond_wait(&ctx->pan_cond, &ctx->pan_lock);
+        }
+        pthread_mutex_unlock(&ctx->pan_lock);
+    }
     uint32_t dst_stride = ctx->finfo.line_length;
     uint8_t *dst_base = ctx->fb_map + (size_t)next_buf * (size_t)h * dst_stride;
     int did_draw = 0;
@@ -1077,6 +1167,27 @@ static int hwc_set(hwc_composer_device_1_t *dev, size_t numDisplays, hwc_display
                  ovl_count, job_cnt, (long long)dt_us, (long long)t_flush, (long long)t_sync, (long long)t_blit);
         }
     } else if (fb_target && fb_target->handle) {
+        int alias_slot = find_fb_alias_slot(ctx, fb_target->handle, w, h);
+        if (alias_slot >= 0 && !ctx->swap_rb) {
+            /* Zero-copy direct pan! fb_target IS already in fb0[alias_slot]! */
+            drain_pan_thread(ctx);
+            ctx->vinfo.yoffset = (uint32_t)(alias_slot * h);
+            ctx->vinfo.activate = FB_ACTIVATE_VBL;
+            int pan_rc = ioctl(ctx->fb_fd, FBIOPAN_DISPLAY, &ctx->vinfo);
+            if (pan_rc == 0) {
+                ctx->last_pan_ns = mono_ns();
+            }
+            pthread_mutex_lock(&ctx->pan_lock);
+            ctx->pan_display_buf = alias_slot;
+            pthread_mutex_unlock(&ctx->pan_lock);
+            ctx->cur_buf = alias_slot;
+            static int zc_cnt = 0;
+            zc_cnt++;
+            if (zc_cnt <= 5 || (zc_cnt % 120) == 0) {
+                LOGI("hwc_zc #%d: slot=%d yoff=%u pan=%d", zc_cnt, alias_slot, ctx->vinfo.yoffset, pan_rc);
+            }
+            return 0;
+        }
         void *vaddr = NULL;
         if (ctx->gralloc->lock(ctx->gralloc, fb_target->handle, 0x3, 0, 0, w, h, &vaddr) == 0 && vaddr) {
             if (ctx->gralloc_sync) {
@@ -1118,17 +1229,26 @@ static int hwc_set(hwc_composer_device_1_t *dev, size_t numDisplays, hwc_display
 #if defined(__arm__)
         __asm__ __volatile__("dsb sy" ::: "memory");
 #endif
-        ctx->vinfo.yoffset = (uint32_t)(next_buf * h);
-        ctx->vinfo.activate = FB_ACTIVATE_VBL;
-        int pan_rc = ioctl(ctx->fb_fd, FBIOPAN_DISPLAY, &ctx->vinfo);
-        if (pan_rc == 0) {
-            ctx->last_pan_ns = mono_ns();
+        int pan_rc = 0;
+        if (ctx->num_bufs > 1) {
+            pthread_mutex_lock(&ctx->pan_lock);
+            ctx->pan_next_buf = next_buf;
+            ctx->pan_pending = 1;
+            pthread_cond_signal(&ctx->pan_cond);
+            pthread_mutex_unlock(&ctx->pan_lock);
+        } else {
+            ctx->vinfo.yoffset = (uint32_t)(next_buf * h);
+            ctx->vinfo.activate = FB_ACTIVATE_VBL;
+            pan_rc = ioctl(ctx->fb_fd, FBIOPAN_DISPLAY, &ctx->vinfo);
+            if (pan_rc == 0) {
+                ctx->last_pan_ns = mono_ns();
+            }
         }
         static int frame_cnt = 0;
         frame_cnt++;
         if (frame_cnt <= 5 || (frame_cnt % 300) == 0) {
             LOGI("hwc_set #%d: ovl=%d next=%d yoff=%u pan=%d",
-                 frame_cnt, ovl_count, next_buf, ctx->vinfo.yoffset, pan_rc);
+                 frame_cnt, ovl_count, next_buf, (uint32_t)(next_buf * h), pan_rc);
         }
         ctx->cur_buf = next_buf;
     }
@@ -1157,7 +1277,7 @@ static int hwc_blank(hwc_composer_device_1_t *dev, int disp, int blank) {
     fb_hwc_ctx_t *ctx = (fb_hwc_ctx_t *)dev;
     LOGI("hwc_blank disp=%d mode=%d -> %s", disp, blank, (blank == 0) ? "POWERDOWN" : "UNBLANK");
     if (disp == 0 && ctx->fb_fd >= 0) {
-        ioctl(ctx->fb_fd, FBIOBLANK, (blank == 0) ? FB_BLANK_POWERDOWN : FB_BLANK_UNBLANK);
+        drain_pan_thread(ctx); ioctl(ctx->fb_fd, FBIOBLANK, (blank == 0) ? FB_BLANK_POWERDOWN : FB_BLANK_UNBLANK);
         set_gpu_opp((blank == 0) ? "0\n" : "598000\n");
     }
     return 0;

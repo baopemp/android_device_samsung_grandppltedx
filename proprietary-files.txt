@@ -4,7 +4,6 @@
 
 # Prebuilt apps (installed as android_app_import modules by extract-files.sh)
 system/priv-app/PhhIms/PhhIms.apk
-system/product/app/OpenCamera/OpenCamera.apk
 
 # MT6737T firmware, HALs, libraries & audio parameters
 system/bin/6620_launcher
@@ -30,6 +29,7 @@ system/lib/libion_mtx.so
 system/priv-app/PhhIms/lib/arm/librnnoise_jni.so
 vendor/bin/ccci_fsd
 vendor/bin/ccci_mdinit
+vendor/bin/mnld
 vendor/bin/nvram_daemon
 vendor/etc/audio_param/3GVT_AudioParam.xml
 vendor/etc/audio_param/3GVT_ParamTreeView.xml
@@ -145,6 +145,7 @@ vendor/lib/egl/libGLES_mali.so
 vendor/lib/egl/libGLESv1_CM_mali.so
 vendor/lib/egl/libGLESv2_mali.so
 vendor/lib/hw/audio.primary.mt6737t.so
+vendor/lib/hw/gps.mt6735.so
 vendor/lib/hw/gralloc.mt6735.so
 vendor/lib/hw/sensors.mt6735.so
 vendor/lib/lib_SamsungRec_V06002.so
@@ -176,6 +177,7 @@ vendor/lib/libhwm.so
 vendor/lib/libion_mtk.so
 vendor/lib/libion_mtx.so
 vendor/lib/libm4u.so
+vendor/lib/libmnl.so
 vendor/lib/libmrdump.so
 vendor/lib/libmsbc_mtk.so
 vendor/lib/libmtk_drvb.so

@@ -123,6 +123,20 @@ cc_library_shared {
 }
 
 cc_library_shared {
+    name: "libmtk_gps_shim",
+    vendor: true,
+    srcs: ["gps/mtk_gps_shim.c"],
+    cflags: [
+        "-O2",
+        "-Wall",
+        "-Werror",
+    ],
+    shared_libs: [
+        "libdl",
+    ],
+}
+
+cc_library_shared {
     name: "power.mt6735",
     relative_install_path: "hw",
     vendor: true,
@@ -137,5 +151,44 @@ cc_library_shared {
     ],
     shared_libs: [
         "liblog",
+    ],
+}
+
+cc_binary {
+    name: "mtk_charger",
+    vendor: true,
+    srcs: ["charger/mtk_charger.c"],
+    cflags: [
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Wno-unused-parameter",
+    ],
+}
+
+cc_library_static {
+    name: "lib_driver_cmd_mt66xx",
+    vendor: true,
+    srcs: ["wifi/driver_cmd_nl80211.c"],
+    cflags: [
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Wno-unused-parameter",
+    ],
+}
+
+cc_library_shared {
+    name: "libmtk_omx_shim",
+    vendor: true,
+    srcs: ["omx/mtk_omx_shim.c"],
+    cflags: [
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Wno-unused-parameter",
+    ],
+    shared_libs: [
+        "libdl",
     ],
 }

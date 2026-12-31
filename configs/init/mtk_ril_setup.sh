@@ -55,9 +55,9 @@ link_telephony_db() {
     fi
 }
 
-mkdir -p /data/nvram/md/NVRAM/NVD_IMEI /data/nvram/md/NVRAM/CALIBRAT /data/nvram/media /data/nvram/APCFG/APRDCL
-chown root:system /data/nvram /data/nvram/APCFG /data/nvram/APCFG/APRDCL
-chmod 0775 /data/nvram /data/nvram/APCFG
+mkdir -p /data/nvram/md/NVRAM/NVD_IMEI /data/nvram/md/NVRAM/CALIBRAT /data/nvram/media /data/nvram/APCFG/APRDCL /data/nvram/APCFG/APRDEB
+chown root:system /data/nvram /data/nvram/APCFG /data/nvram/APCFG/APRDCL /data/nvram/APCFG/APRDEB
+chmod 0775 /data/nvram /data/nvram/APCFG /data/nvram/APCFG/APRDEB
 chmod 0777 /data/nvram/APCFG/APRDCL
 chown media:audio /data/nvram/media
 chmod 0777 /data/nvram/media
@@ -68,6 +68,7 @@ sync_dir /nvdata/md/NVRAM/NVD_IMEI /data/nvram/md/NVRAM/NVD_IMEI root:radio 0770
 sync_dir /nvdata/md/NVRAM/CALIBRAT /data/nvram/md/NVRAM/CALIBRAT root:radio 0770 0660
 sync_dir /nvdata/media /data/nvram/media media:audio 0777 0666
 sync_dir /nvdata/APCFG/APRDCL /data/nvram/APCFG/APRDCL root:system 0777 0666
+sync_dir /nvdata/APCFG/APRDEB /data/nvram/APCFG/APRDEB root:system 0775 0666
 
 if [ -f /nvdata/fstab.mt6735 ] && [ ! -s /data/nvram/fstab.mt6735 ]; then
     cp /nvdata/fstab.mt6735 /data/nvram/fstab.mt6735
@@ -79,7 +80,7 @@ set_bt_addr
 
 if [ "$MODE" = "pre" ]; then
     RRO_STAMP="/data/misc/.grandppltedx_rro_stamp"
-    CUR_STAMP="20261231-native1"
+    CUR_STAMP="20261231-native2"
     if [ "$(cat "$RRO_STAMP" 2>/dev/null)" != "$CUR_STAMP" ]; then
         rm -f /data/resource-cache/*.idmap /data/system/overlays.xml /data/user_de/0/com.android.phone/files/carrierconfig-*.xml
         mkdir -p /data/misc

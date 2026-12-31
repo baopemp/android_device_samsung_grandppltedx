@@ -1,0 +1,6 @@
+service vendor.gnss_service /vendor/bin/hw/android.hardware.gnss@1.0-service
+    interface android.hardware.gnss@1.0::IGnss default
+    class hal
+    user gps
+    group system gps radio inet
+    setenv LD_PRELOAD /vendor/lib/libmtk_gps_shim.so

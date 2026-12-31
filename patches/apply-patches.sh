@@ -42,3 +42,6 @@ bash "${S2_PATCHES}/LOS-24.0/apply.sh" "${TOP}"
 
 echo "==> Applying grandppltedx (MT6737T) source patches"
 python3 "${SCRIPT_DIR}/apply_grandppltedx_patches.py" "${TOP}"
+
+echo "==> Applying Android 17 Camera2 LEGACY framework patch"
+python3 "${SCRIPT_DIR}/../tools/apply_framework_patches.py" "${TOP}"

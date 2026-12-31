@@ -1,0 +1,11 @@
+on post-fs-data
+    mkdir /data/gps_mnl 0771 gps system
+    mkdir /data/misc/gps 0770 gps system
+    mkdir /data/agps_supl 0771 gps system
+
+service vendor.mnld /vendor/bin/mnld
+    class main
+    user gps
+    group gps inet misc sdcard_rw sdcard_r media_rw system radio
+    socket mnld stream 660 gps system
+    setenv LD_PRELOAD /vendor/lib/libmtk_gps_shim.so

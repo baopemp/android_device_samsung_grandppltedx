@@ -25,9 +25,8 @@ TARGET_BOOTANIMATION_HALF_RES := true
 # Native C++ vendor_init (multi-variant G532G/F/M/MT & SIM slot detection)
 $(call soong_config_set,libinit,vendor_init_lib,libinit_grandppltedx)
 
-# Charger (Samsung LPM)
+# Charger (Samsung LPM + custom MTK framebuffer mtk_charger)
 BOARD_CHARGING_MODE_BOOTING_LPM := /sys/class/power_supply/battery/batt_lp_charging
-BOARD_CHARGER_ENABLE_SUSPEND := true
 BOARD_CHARGER_SHOW_PERCENTAGE := true
 
 # Kernel (3.18.140-baopemp-a17)
@@ -61,13 +60,14 @@ BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 DEVICE_MANIFEST_FILE := $(DEVICE_PATH)/manifest.xml
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += $(DEVICE_PATH)/framework_compatibility_matrix.xml
 
-# Graphics, Legacy 3.18 Kernel & Memory (1.5 GB RAM)
+# Graphics, Legacy 3.18 Kernel, Backlight & Memory (1.5 GB RAM)
 USE_OPENGL_RENDERER := true
 NUM_FRAMEBUFFER_SURFACE_BUFFERS := 3
 TARGET_USES_GRALLOC1 := false
 TARGET_RUNNING_WITHOUT_SYNC_FRAMEWORK := true
 $(call soong_config_set_bool,libui,legacy_gralloc,true)
 $(call soong_config_set_bool,libion,legacy_impl,true)
+$(call soong_config_set_bool,lineagelight,scan_for_backlight_devices,true)
 $(call soong_config_set,netd,direct_connect_rule,true)
 $(call soong_config_set,art,has_memfd_backport,true)
 OVERRIDE_ENABLE_UFFD_GC := false
@@ -84,6 +84,8 @@ BOARD_HAVE_BLUETOOTH := true
 BOARD_BLUETOOTH_BDROID_BUILDCFG_INCLUDE_DIR := $(DEVICE_PATH)/bluetooth
 WPA_SUPPLICANT_VERSION := VER_0_8_X
 BOARD_WPA_SUPPLICANT_DRIVER := NL80211
+BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_mt66xx
+$(call soong_config_set,wpa_supplicant_8,board_wpa_supplicant_private_lib,lib_driver_cmd_mt66xx)
 BOARD_HOSTAPD_DRIVER := NL80211
 WIFI_DRIVER_FW_PATH_PARAM := "/dev/wmtWifi"
 WIFI_DRIVER_FW_PATH_AP := "AP"

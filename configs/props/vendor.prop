@@ -5,6 +5,7 @@ ro.hardware.gralloc=mt6735
 ro.hardware.hwcomposer=mt6735
 ro.hardware.audio.primary=mt6735
 ro.hardware.camera=mt6735
+ro.hardware.gps=mt6735
 ro.hardware.power=mt6735
 ro.hardware.sensors=mt6735
 
@@ -21,13 +22,22 @@ persist.media.treble_omx=true
 media.settings.xml=/vendor/etc/media_profiles.xml
 media.stagefright.legacyencoder=true
 vendor.mediacodec.binder.size=4
+mtk.omx.vdec.log=0
+mtk.omx.vdec.perf.log=0
+persist.log.tag.M4U_L=S
+persist.log.tag.MDP=S
+persist.log.tag.MtkOmxVdecEx=S
+persist.log.tag.VDO_LOG=S
 
-# Connectivity, Telephony, USB & Power
+# Connectivity, Telephony, FRP, USB & Power
 wifi.interface=wlan0
+wifi.tethering.interface=ap0
+wifi.direct.interface=p2p0
+mediatek.wlan.chip=CONSYS_MT6735
 wifi.supplicant_scan_interval=30
 net.tethering.noprovisioning=true
 mobiledata.interfaces=rmnet0,rmnet1,rmnet2,ccmni0,ccmni1
+ro.frp.pst=/dev/block/platform/mtk-msdc.0/11230000.msdc0/by-name/PERSISTENT
 ro.hw_timeout_multiplier=2
 ro.config.small_battery=true
-ro.charger.enable_suspend=true
 ro.adb.nonblocking_ffs=false

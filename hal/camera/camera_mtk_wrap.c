@@ -86,8 +86,17 @@ static int ensure_mtk(void) {
     return 0;
 }
 
-static int write_rear_flash(bool enabled) {
-    int fd = open("/sys/class/camera/flash/rear_flash", O_WRONLY);
+static int write_camera_flash(const char *camera_id, bool enabled) {
+    const char *path = NULL;
+    if (!camera_id) return -ENOSYS;
+    if (strcmp(camera_id, "0") == 0) {
+        path = "/sys/class/camera/flash/rear_flash";
+    } else if (strcmp(camera_id, "1") == 0) {
+        path = "/sys/class/camera/flash/front_flash";
+    } else {
+        return -ENOSYS;
+    }
+    int fd = open(path, O_WRONLY);
     if (fd < 0) return -errno;
     const char *v = enabled ? "1\n" : "0\n";
     ssize_t w = write(fd, v, 2);
@@ -608,12 +617,11 @@ static void w_get_vendor_tag_ops(void *ops) {
 }
 
 static int w_set_torch_mode(const char *camera_id, bool enabled) {
-    if (!camera_id || strcmp(camera_id, "0") != 0) return -ENOSYS;
-    int rc = write_rear_flash(enabled);
+    int rc = write_camera_flash(camera_id, enabled);
     if (rc == 0 && g_cbs && g_cbs->torch_mode_status_change) {
         g_cbs->torch_mode_status_change(g_cbs, camera_id, enabled ? 2 : 1);
     }
-    LOGI("set_torch_mode(%s, %d)=%d", camera_id, enabled ? 1 : 0, rc);
+    LOGI("set_torch_mode(%s, %d)=%d", camera_id ? camera_id : "null", enabled ? 1 : 0, rc);
     return rc;
 }
 

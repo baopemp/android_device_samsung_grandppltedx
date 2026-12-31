@@ -1,15 +1,54 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <MediaCodecs>
     <Settings>
-        <Variant name="slow-cpu" enabled="true" />
+        <Setting name="max-video-encoder-input-buffers" value="4" />
     </Settings>
     <Decoders>
-        <MediaCodec name="c2.android.vp9.decoder" update="true">
-            <Variant name="slow-cpu">
-                <Limit name="size" min="2x2" max="864x864" />
-                <Limit name="block-count" range="1-1620" />
-                <Limit name="blocks-per-second" range="1-48600" />
-            </Variant>
+        <MediaCodec name="OMX.MTK.VIDEO.DECODER.AVC" type="video/avc">
+            <Limit name="size" min="64x64" max="1920x1088" />
+            <Limit name="alignment" value="16x16" />
+            <Limit name="block-size" value="16x16" />
+            <Limit name="blocks-per-second" min="1" max="245760" />
+            <Limit name="bitrate" range="1-40000000" />
+            <Feature name="adaptive-playback" />
+        </MediaCodec>
+        <MediaCodec name="OMX.MTK.VIDEO.DECODER.HEVC" type="video/hevc">
+            <Limit name="size" min="64x64" max="1280x720" />
+            <Limit name="alignment" value="16x16" />
+            <Limit name="block-size" value="16x16" />
+            <Limit name="blocks-per-second" min="1" max="108000" />
+            <Limit name="bitrate" range="1-20000000" />
+            <Feature name="adaptive-playback" />
+        </MediaCodec>
+        <MediaCodec name="OMX.MTK.VIDEO.DECODER.MPEG4" type="video/mp4v-es">
+            <Limit name="size" min="64x64" max="1920x1088" />
+            <Limit name="alignment" value="16x16" />
+            <Limit name="block-size" value="16x16" />
+            <Limit name="blocks-per-second" min="1" max="245760" />
+            <Limit name="bitrate" range="1-40000000" />
+            <Feature name="adaptive-playback" />
+        </MediaCodec>
+        <MediaCodec name="OMX.MTK.VIDEO.DECODER.H263" type="video/3gpp">
+            <Limit name="size" min="64x64" max="1408x1152" />
+            <Limit name="alignment" value="16x16" />
+            <Limit name="block-size" value="16x16" />
+            <Limit name="blocks-per-second" min="1" max="108000" />
+            <Limit name="bitrate" range="1-20000000" />
+        </MediaCodec>
+        <MediaCodec name="OMX.MTK.VIDEO.DECODER.VPX" type="video/x-vnd.on2.vp8">
+            <Limit name="size" min="64x64" max="1920x1088" />
+            <Limit name="alignment" value="16x16" />
+            <Limit name="block-size" value="16x16" />
+            <Limit name="blocks-per-second" min="1" max="245760" />
+            <Limit name="bitrate" range="1-40000000" />
+            <Feature name="adaptive-playback" />
+        </MediaCodec>
+        <MediaCodec name="OMX.MTK.VIDEO.DECODER.MPEG2" type="video/mpeg2">
+            <Limit name="size" min="64x64" max="1920x1088" />
+            <Limit name="alignment" value="16x16" />
+            <Limit name="block-size" value="16x16" />
+            <Limit name="blocks-per-second" min="1" max="245760" />
+            <Limit name="bitrate" range="1-40000000" />
         </MediaCodec>
     </Decoders>
     <Encoders>

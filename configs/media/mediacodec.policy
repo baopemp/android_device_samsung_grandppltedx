@@ -13,16 +13,18 @@ inotify_init1: 1
 inotify_add_watch: 1
 inotify_rm_watch: 1
 uname: 1
-ueventd: 1
 timer_create: 1
 timer_settime: 1
 rt_sigtimedwait: 1
-
+fsync: 1
+fdatasync: 1
 sched_getparam: 1
 sched_setscheduler: 1
 sched_getscheduler: 1
 sched_get_priority_min: 1
 sched_get_priority_max: 1
+sched_setaffinity: 1
+sched_getaffinity: 1
 ugetrlimit: 1
 setpriority: 1
 getpriority: 1

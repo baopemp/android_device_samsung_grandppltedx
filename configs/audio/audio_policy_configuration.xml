@@ -132,7 +132,7 @@
             <!-- route declaration, i.e. list all available sources for a given sink -->
             <routes>
                 <route type="mix" sink="Earpiece"
-                       sources="primary output,BT SCO Headset Mic"/>
+                       sources="primary output,BT SCO Headset Mic,Telephony Rx"/>
                 <route type="mix" sink="Speaker"
                        sources="primary output,BT SCO Headset Mic,Telephony Rx"/>
                 <route type="mix" sink="Wired Headset"
@@ -142,11 +142,11 @@
                 <route type="mix" sink="primary input"
                        sources="Built-In Mic,Wired Headset Mic,BT SCO Headset Mic,FM Tuner"/>
                 <route type="mix" sink="BT SCO"
-                       sources="primary output"/>
+                       sources="primary output,Telephony Rx"/>
                 <route type="mix" sink="BT SCO Headset"
-                       sources="primary output"/>
+                       sources="primary output,Telephony Rx"/>
                 <route type="mix" sink="BT SCO Car Kit"
-                       sources="primary output"/>
+                       sources="primary output,Telephony Rx"/>
                 <route type="mix" sink="Telephony Tx"
                        sources="Built-In Mic,Wired Headset Mic,BT SCO Headset Mic,voice_tx"/>
                 <route type="mix" sink="voice_rx"

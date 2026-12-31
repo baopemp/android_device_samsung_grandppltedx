@@ -27,7 +27,7 @@ while IFS= read -r line; do
     [ -z "${line}" ] && continue
     pull_file "${line}"
     case "${line}" in
-        system/priv-app/PhhIms/PhhIms.apk|system/product/app/OpenCamera/OpenCamera.apk)
+        system/priv-app/PhhIms/PhhIms.apk)
             ;;
         vendor/*)
             COPY_ENTRIES+=("    vendor/samsung/grandppltedx/proprietary/${line}:\$(TARGET_COPY_OUT_VENDOR)/${line#vendor/}")
@@ -41,22 +41,18 @@ while IFS= read -r line; do
     esac
 done < "${MY_DIR}/proprietary-files.txt"
 
+if [ -f "${PROP_DIR}/vendor/lib/mtk_omx/libMtkOmxVdecEx.so" ]; then
+    python3 "${MY_DIR}/tools/patch_mtk_omx_vdec.py" \
+        "${PROP_DIR}/vendor/lib/mtk_omx/libMtkOmxVdecEx.so" \
+        "${PROP_DIR}/vendor/lib/mtk_omx/libMtkOmxVdecEx.so"
+fi
+
 cat > "${VENDOR_DIR}/Android.bp" <<'EOF'
 android_app_import {
     name: "PhhIms",
     apk: "proprietary/system/priv-app/PhhIms/PhhIms.apk",
     certificate: "platform",
     privileged: true,
-    dex_preopt: {
-        enabled: false,
-    },
-}
-
-android_app_import {
-    name: "OpenCamera",
-    apk: "proprietary/system/product/app/OpenCamera/OpenCamera.apk",
-    presigned: true,
-    product_specific: true,
     dex_preopt: {
         enabled: false,
     },
