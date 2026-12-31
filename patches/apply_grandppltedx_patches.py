@@ -42,6 +42,39 @@ apply_once(
 # 2. Bluetooth hci_layer.cc: warn and return on unsolicited/mismatched COMMAND_COMPLETE/COMMAND_STATUS (MT6735 BT 4.0)
 apply_once(
     "packages/modules/Bluetooth/system/gd/hci/hci_layer.cc",
+    '        log::assert_that(op_code == OpCode::NONE,\n'
+    '                         "Received {} event with OpCode {} without a waiting command(is the HAL "\n'
+    '                         "sending commands, but not handling the events?)",\n'
+    '                         EventCodeText(event_code), OpCodeText(op_code));\n'
+    '      }\n'
+    '      if (event_code == EventCode::COMMAND_STATUS) {\n'
+    '        auto view = CommandStatusView::Create(event);\n'
+    '        log::assert_that(view.IsValid(), "assert failed: view.IsValid()");\n'
+    '        auto op_code = view.GetCommandOpCode();\n'
+    '        log::assert_that(op_code == OpCode::NONE,\n'
+    '                         "Received {} event with OpCode {} without a waiting command(is the HAL "\n'
+    '                         "sending commands, but not handling the events?)",\n'
+    '                         EventCodeText(event_code), OpCodeText(op_code));\n',
+    '        if (op_code != OpCode::NONE) {\n'
+    '          log::warn("Ignoring unsolicited {} event with OpCode {} without a waiting command",\n'
+    '                    EventCodeText(event_code), OpCodeText(op_code));\n'
+    '          return;\n'
+    '        }\n'
+    '      }\n'
+    '      if (event_code == EventCode::COMMAND_STATUS) {\n'
+    '        auto view = CommandStatusView::Create(event);\n'
+    '        log::assert_that(view.IsValid(), "assert failed: view.IsValid()");\n'
+    '        auto op_code = view.GetCommandOpCode();\n'
+    '        if (op_code != OpCode::NONE) {\n'
+    '          log::warn("Ignoring unsolicited {} event with OpCode {} without a waiting command",\n'
+    '                    EventCodeText(event_code), OpCodeText(op_code));\n'
+    '          return;\n'
+    '        }\n',
+    "bt_hci_on_hci_event_unsolicited_return",
+)
+
+apply_once(
+    "packages/modules/Bluetooth/system/gd/hci/hci_layer.cc",
     '    log::assert_that(!command_queue_.empty(), "Unexpected {} event with OpCode {}", logging_id,\n'
     '                     OpCodeText(op_code));\n'
     '    if (waiting_command_ == OpCode::CONTROLLER_DEBUG_INFO &&\n'
