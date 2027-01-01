@@ -158,21 +158,26 @@ apply_once(
 
 apply_once(
     "frameworks/av/media/codec2/vndk/C2Store.cpp",
-    "    case C2PlatformAllocatorStore::ION:\n"
-    "    case C2AllocatorStore::DEFAULT_LINEAR:\n"
+    "    case C2PlatformAllocatorStore::ION: /* also ::DMABUFHEAP */\n"
     "        if (using_ion())\n"
     "            *allocator = fetchIonAllocator();\n"
     "        else\n"
     "            *allocator = fetchDmaBufAllocator();\n"
     "        break;\n",
-    "    case C2PlatformAllocatorStore::ION:\n"
-    "    case C2AllocatorStore::DEFAULT_LINEAR:\n"
+    "    case C2PlatformAllocatorStore::ION: /* also ::DMABUFHEAP */\n"
     "        *allocator = fetchBlobAllocator();\n"
     "        break;\n",
     "codec2_store_use_blob_ashmem",
 )
 
 # 6. GNSS 1.0 HIDL Gnss.cpp: run legacy mGnssIface->init() asynchronously so MTK gps.mt6735.so callbacks never deadlock system_server
+apply_once(
+    "hardware/interfaces/gnss/1.0/default/Gnss.cpp",
+    "#include <log/log.h>\n",
+    "#include <log/log.h>\n#include <thread>\n",
+    "gnss_include_thread",
+)
+
 apply_once(
     "hardware/interfaces/gnss/1.0/default/Gnss.cpp",
     "    return (mGnssIface->init(&sGnssCb) == 0);\n",
