@@ -1,0 +1,34 @@
+# Mali-T720 GED & GPU OPP control
+allow { appdomain surfaceflinger hal_graphics_composer_default } proc_ged:file rw_file_perms;
+allow hal_graphics_composer_default proc_gpufreq:file rw_file_perms;
+
+# MT6737T Sensors HAL (BMA254 & STK3013)
+allow hal_sensors_default sysfs_sensors:dir r_dir_perms;
+allow hal_sensors_default sysfs_sensors:file rw_file_perms;
+allow hal_sensors_default input_device:dir r_dir_perms;
+allow hal_sensors_default input_device:chr_file r_file_perms;
+
+# MT6737T Power HAL (interactive governor boostpulse)
+allow hal_power_default sysfs_devices_system_cpu:file rw_file_perms;
+
+# MT6737T Audio HAL & FM Radio
+allow hal_audio_default fm_device:chr_file rw_file_perms;
+allow hal_audio_default mtk_modem_device:chr_file rw_file_perms;
+allow hal_audio_default sysfs_switch:dir r_dir_perms;
+allow hal_audio_default sysfs_switch:file r_file_perms;
+allow hal_audio_default sysfs_mtk_boot:dir r_dir_perms;
+allow hal_audio_default sysfs_mtk_boot:file r_file_perms;
+allow system_app fm_device:chr_file rw_file_perms;
+
+# MT6737T Dual-SIM RIL
+allow rild mtk_modem_device:chr_file rw_file_perms;
+allow rild self:capability dac_override;
+
+# MT6737T Camera, OMX VPU & MDP
+allow hal_camera_default { mtk_camera_device mtk_media_device }:chr_file rw_file_perms;
+allow mediacodec mtk_media_device:chr_file rw_file_perms;
+
+# MT6627 WCN (Bluetooth, GNSS, Wi-Fi)
+allow hal_bluetooth_default mtk_wcn_device:chr_file rw_file_perms;
+allow hal_gnss_default mtk_wcn_device:chr_file rw_file_perms;
+allow hal_wifi_default mtk_wcn_device:chr_file rw_file_perms;

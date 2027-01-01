@@ -70,8 +70,12 @@ on property:sys.boot_completed=1
     chown system media /dev/fm
     chmod 0666 /dev/fm
     chmod 0666 /dev/devmap
-    start vendor.bluetooth-1-0
     start mtk_wifi_init
+
+on property:vendor.mtk.wcn.ready=1
+    chown bluetooth bluetooth /dev/stpbt
+    chmod 0666 /dev/stpbt
+    start vendor.bluetooth-1-0
 
 service wmt_loader /system/bin/wmt_loader
     class core

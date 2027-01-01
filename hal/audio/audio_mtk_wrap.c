@@ -77,7 +77,34 @@ static int ws_standby(void *s) { return S_FN(s, 0x18, fn0_t)(S_SELF(s)); }
 static int ws_dump(void *s, uintptr_t fd) { return S_FN(s, 0x1c, fn1_t)(S_SELF(s), fd); }
 static uint32_t ws_get_dev(void *s) { return S_FN(s, 0x20, fnu0_t)(S_SELF(s)); }
 static int ws_set_dev(void *s, uintptr_t d) { return S_FN(s, 0x24, fn1_t)(S_SELF(s), d); }
-static int ws_set_params(void *s, uintptr_t kv) { return S_FN(s, 0x28, fn1_t)(S_SELF(s), kv); }
+static void *g_mtk_dl = NULL;
+static hw_module_t *g_mtk_hmi = NULL;
+
+typedef void *(*fm_get_inst_t)(void);
+typedef int (*fm_get_enable_t)(void *);
+typedef int (*fm_set_direct_t)(void *, int, int);
+
+static void disable_fm_direct_loopback(void) {
+    if (!g_mtk_dl) return;
+    fm_get_inst_t get_inst = (fm_get_inst_t)dlsym(g_mtk_dl, "_ZN7android21AudioALSAFMController11getInstanceEv");
+    fm_get_enable_t get_en = (fm_get_enable_t)dlsym(g_mtk_dl, "_ZN7android21AudioALSAFMController11getFmEnableEv");
+    fm_set_direct_t set_direct = (fm_set_direct_t)dlsym(g_mtk_dl, "_ZN7android21AudioALSAFMController21setFmDirectConnectionEbb");
+    if (get_inst && set_direct) {
+        void *ctrl = get_inst();
+        if (ctrl && (!get_en || get_en(ctrl))) {
+            int drc = set_direct(ctrl, 0, 1);
+            LOGI("FM direct hardware loopback disabled: rc=%d", drc);
+        }
+    }
+}
+
+static int ws_set_params(void *s, uintptr_t kv) {
+    int rc = S_FN(s, 0x28, fn1_t)(S_SELF(s), kv);
+    if (kv && strstr((const char *)kv, "input_source=1998")) {
+        disable_fm_direct_loopback();
+    }
+    return rc;
+}
 static char *ws_get_params(void *s, const char *k) { return S_FN(s, 0x2c, fn1s_t)(S_SELF(s), k); }
 static int ws_add_fx(void *s, uintptr_t fx) { return S_FN(s, 0x30, fn1_t)(S_SELF(s), fx); }
 static int ws_rem_fx(void *s, uintptr_t fx) { return S_FN(s, 0x34, fn1_t)(S_SELF(s), fx); }
@@ -199,14 +226,15 @@ static int w_close_in(void *d, uintptr_t s) {
 
 static int w_dump(void *d, uintptr_t fd) { return MTK_FN(d, 0x7c, fn1_t)(MTK_SELF(d), fd); }
 static int w_create_patch(void *d, uintptr_t a, uintptr_t b, uintptr_t c, uintptr_t e, uintptr_t f) {
-    return MTK_FN(d, 0x88, fn5_t)(MTK_SELF(d), a, b, c, e, f);
+    int rc = MTK_FN(d, 0x88, fn5_t)(MTK_SELF(d), a, b, c, e, f);
+    if (rc == 0) {
+        disable_fm_direct_loopback();
+    }
+    return rc;
 }
 static int w_release_patch(void *d, uintptr_t h) { return MTK_FN(d, 0x8c, fn1_t)(MTK_SELF(d), h); }
 static int w_get_port(void *d, uintptr_t p) { return MTK_FN(d, 0x90, fn1_t)(MTK_SELF(d), p); }
 static int w_set_port_cfg(void *d, uintptr_t c) { return MTK_FN(d, 0x94, fn1_t)(MTK_SELF(d), c); }
-
-static void *g_mtk_dl = NULL;
-static hw_module_t *g_mtk_hmi = NULL;
 
 static int wrap_open(const hw_module_t *module, const char *id, hw_device_t **device) {
     if (!g_mtk_dl) {

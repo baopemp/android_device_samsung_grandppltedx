@@ -1,0 +1,4 @@
+type proc_ged, fs_type, proc_type;
+type proc_gpufreq, fs_type, proc_type;
+type sysfs_sensors, fs_type, sysfs_type;
+type sysfs_mtk_boot, fs_type, sysfs_type;

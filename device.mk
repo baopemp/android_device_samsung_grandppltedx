@@ -163,7 +163,8 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/configs/init/vendor/android.hardware.bluetooth@1.0-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.bluetooth@1.0-service.rc \
     $(DEVICE_PATH)/configs/init/vendor/android.hardware.camera.provider@2.4-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.camera.provider@2.4-service.rc \
     $(DEVICE_PATH)/configs/init/vendor/android.hardware.gnss@1.0-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.gnss@1.0-service.rc \
-    $(DEVICE_PATH)/configs/init/vendor/android.hardware.media.omx@1.0-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.media.omx@1.0-service.rc
+    $(DEVICE_PATH)/configs/init/vendor/android.hardware.media.omx@1.0-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.media.omx@1.0-service.rc \
+    $(DEVICE_PATH)/configs/init/vendor/android.hardware.sensors@1.0-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.sensors@1.0-service.rc
 
 # IMS / VoLTE permissions & CSC
 PRODUCT_COPY_FILES += \

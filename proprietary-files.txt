@@ -7,7 +7,6 @@ system/priv-app/PhhIms/PhhIms.apk
 
 # MT6737T firmware, HALs, libraries & audio parameters
 system/bin/6620_launcher
-system/bin/adbd_mtk
 system/bin/wmt_loader
 system/etc/firmware/mt6627/mt6627_fm_v1_coeff.bin
 system/etc/firmware/mt6627/mt6627_fm_v1_patch.bin

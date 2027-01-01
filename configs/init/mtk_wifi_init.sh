@@ -26,3 +26,8 @@ if [ -e /dev/wmtWifi ]; then
     svc wifi enable >/dev/null 2>&1 || true
   fi
 fi
+if [ -e /dev/stpbt ]; then
+  chown bluetooth:bluetooth /dev/stpbt 2>/dev/null || true
+  chmod 0666 /dev/stpbt 2>/dev/null || true
+fi
+setprop vendor.mtk.wcn.ready 1

@@ -1,0 +1,5 @@
+type fm_device, dev_type;
+type mtk_wcn_device, dev_type;
+type mtk_modem_device, dev_type;
+type mtk_media_device, dev_type;
+type mtk_camera_device, dev_type;

@@ -1,5 +1,31 @@
-/nvdata(/.*)?       u:object_r:efs_file:s0
-/misc(/.*)?         u:object_r:rootfs:s0
-/protect_f(/.*)?    u:object_r:efs_file:s0
-/protect_s(/.*)?    u:object_r:efs_file:s0
-/tombstones         u:object_r:rootfs:s0
+/nvdata(/.*)?                                   u:object_r:efs_file:s0
+/misc(/.*)?                                     u:object_r:rootfs:s0
+/protect_f(/.*)?                                u:object_r:efs_file:s0
+/protect_s(/.*)?                                u:object_r:efs_file:s0
+/tombstones                                     u:object_r:rootfs:s0
+
+/dev/mali0                                      u:object_r:gpu_device:s0
+/dev/fm                                         u:object_r:fm_device:s0
+/dev/stpbt                                      u:object_r:mtk_wcn_device:s0
+/dev/stpgps                                     u:object_r:mtk_wcn_device:s0
+/dev/mtkgps                                     u:object_r:mtk_wcn_device:s0
+/dev/wmtWifi                                    u:object_r:mtk_wcn_device:s0
+/dev/wmtdetect                                  u:object_r:mtk_wcn_device:s0
+/dev/umts_.*                                    u:object_r:mtk_modem_device:s0
+/dev/ccci_.*                                    u:object_r:mtk_modem_device:s0
+/dev/ttyC.*                                     u:object_r:mtk_modem_device:s0
+/dev/MTK_SMI                                    u:object_r:mtk_media_device:s0
+/dev/Vcodec                                     u:object_r:mtk_media_device:s0
+/dev/mtk_cmdq                                   u:object_r:mtk_media_device:s0
+/dev/M4U_device                                 u:object_r:mtk_media_device:s0
+/dev/devmap                                     u:object_r:mtk_media_device:s0
+/dev/camera-.*                                  u:object_r:mtk_camera_device:s0
+/dev/kd_camera_.*                               u:object_r:mtk_camera_device:s0
+/dev/MAINAF                                     u:object_r:mtk_camera_device:s0
+/dev/CAM_CAL_DRV                                u:object_r:mtk_camera_device:s0
+
+/vendor/lib/hw/gralloc\.mt6735\.so              u:object_r:same_process_hal_file:s0
+/vendor/lib/egl/libGLES_mali\.so                u:object_r:same_process_hal_file:s0
+/vendor/lib/libux\.so                           u:object_r:same_process_hal_file:s0
+/vendor/lib/libgralloc_extra\.so                u:object_r:same_process_hal_file:s0
+/vendor/lib/libion_mtx\.so                      u:object_r:same_process_hal_file:s0

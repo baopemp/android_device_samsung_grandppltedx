@@ -103,7 +103,7 @@ apply_once(
     "bt_hci_unsolicited_warn",
 )
 
-# 2b. Bluetooth hci_layer.cc: treat COMMAND_STATUS(UNKNOWN_HCI_COMMAND) as CommandComplete even for non-vendor BT 4.1+ opcodes (e.g. 0x0c5a on MT6735 BT 4.0)
+# 2b. Bluetooth hci_layer.cc: treat any COMMAND_STATUS when WaitingFor::COMPLETE as CommandComplete (e.g. 0x0c5a, 0x0811 SNIFF_SUBRATING on MT6735 BT 4.0)
 apply_once(
     "packages/modules/Bluetooth/system/gd/hci/hci_layer.cc",
     "    bool is_vendor_specific = (static_cast<int>(op_code) & (0x3f << 10)) == (0x3f << 10);\n"
@@ -115,8 +115,7 @@ apply_once(
     "    using WaitingFor = CommandQueueEntry::WaitingFor;\n"
     "    WaitingFor waiting_for = command_queue_.front().waiting_for_;\n"
     "    CommandStatusView status_view = CommandStatusView::Create(event);\n"
-    "    if ((is_status && waiting_for == WaitingFor::COMPLETE) &&\n"
-    "        (status_view.IsValid() && status_view.GetStatus() == ErrorCode::UNKNOWN_HCI_COMMAND)) {\n",
+    "    if ((is_status && waiting_for == WaitingFor::COMPLETE) && status_view.IsValid()) {\n",
     "bt_hci_unknown_cmd_status_compat",
 )
 

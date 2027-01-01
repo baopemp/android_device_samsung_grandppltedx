@@ -1,0 +1,7 @@
+genfscon proc /ged u:object_r:proc_ged:s0
+genfscon proc /gpufreq u:object_r:proc_gpufreq:s0
+genfscon sysfs /devices/ktd3102-bl/backlight/panel u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/battery/power_supply u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/virtual/sensors u:object_r:sysfs_sensors:s0
+genfscon sysfs /devices/virtual/input u:object_r:sysfs_sensors:s0
+genfscon sysfs /devices/virtual/BOOT u:object_r:sysfs_mtk_boot:s0

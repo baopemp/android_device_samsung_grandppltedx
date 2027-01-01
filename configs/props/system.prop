@@ -28,7 +28,20 @@ pm.dexopt.install-bulk=verify
 
 # Bluetooth, Storage (FUSE only; disable legacy sdcardfs on Linux 3.18) & ADB diagnostics
 ro.bt.bdaddr_path=/efs/bluetooth/bt_addr
+bluetooth.profile.a2dp.source.enabled=true
+bluetooth.profile.asha.central.enabled=true
+bluetooth.profile.avrcp.target.enabled=true
+bluetooth.profile.bas.client.enabled=true
+bluetooth.profile.gatt.enabled=true
+bluetooth.profile.hfp.ag.enabled=true
+bluetooth.profile.hid.device.enabled=true
+bluetooth.profile.hid.host.enabled=true
+bluetooth.profile.map.server.enabled=true
+bluetooth.profile.opp.enabled=true
+bluetooth.profile.pan.nap.enabled=true
+bluetooth.profile.pan.panu.enabled=true
+bluetooth.profile.pbap.server.enabled=true
+bluetooth.profile.sap.server.enabled=true
 ro.sys.sdcardfs=false
 external_storage.sdcardfs.enabled=0
 persist.sys.fuse=true
-persist.log.tag.AdbDebuggingManager=S

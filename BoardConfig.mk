@@ -12,6 +12,7 @@ ARCH_ARM_HAVE_TLS_REGISTER := true
 
 # Platform & Bootloader
 BOARD_VENDOR := samsung
+VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 TARGET_BOARD_PLATFORM := mt6735
 TARGET_SOC := mt6737t
 TARGET_BOOTLOADER_BOARD_NAME := grandpplte
@@ -29,7 +30,7 @@ $(call soong_config_set,libinit,vendor_init_lib,libinit_grandppltedx)
 BOARD_CHARGING_MODE_BOOTING_LPM := /sys/class/power_supply/battery/batt_lp_charging
 BOARD_CHARGER_SHOW_PERCENTAGE := true
 
-# Kernel (3.18.140-baopemp-a17)
+# Kernel (3.18.140-baopemp)
 TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/zImage
 BOARD_KERNEL_PAGESIZE := 2048
 BOARD_KERNEL_BASE := 0x40000000
