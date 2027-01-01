@@ -1,52 +1,81 @@
-# LineageOS 24.0 (Android 17) Device Tree for Samsung Galaxy J2 Prime / Grand Prime+ (`grandppltedx`)
+# LineageOS 24.0 for Samsung Galaxy J2 Prime / Grand Prime+ (grandppltedx)
 
-Native source-built LineageOS 24.0 (Android 17, `CP2A.260605.016`) device configuration for the Samsung Galaxy J2 Prime / Grand Prime+ (`SM-G532G`, `SM-G532F`, `SM-G532M`, `SM-G532MT`).
+Unofficial native, source-compiled LineageOS 24.0 (Android 17, `CP2A.260605.016`) device tree and builds for the Samsung Galaxy J2 Prime / Grand Prime+ (`SM-G532G`, `SM-G532F`, `SM-G532M`, `SM-G532MT`, MT6737T).
 
-The earlier LineageOS 11.0 tree lives on the `cm-11.0` branch of this repository. Prebuilt binary-port alpha releases and Odin/TWRP partition packages are published at [grandppltedx-los24](https://github.com/baopemp/grandppltedx-los24).
+The earlier LineageOS 11.0 (Android 4.4.4 KitKat) tree lives on the `cm-11.0` branch of this repository.
 
-## Device specifications
+## What Works
 
-| Spec | Value |
+| Feature | Status | Notes |
+| :--- | :--- | :--- |
+| Display and Graphics | Working | Mali-T720 OpenGL ES 2.0, pure zero-copy 3-buffer async HWC (`59.71 Hz`, zero missed frames), Material 3 Expressive UI, Wallpaper & style |
+| Video Playback and Recording | Working | Hardware MT6737T VPU decoders (`OMX.MTK.VIDEO.DECODER.*` up to 1080p60) and `c2.android.avc.encoder` |
+| Audio and Calls | Working | Speaker, earpiece, headset, microphone, Dual-SIM calling, and VoLTE (`PhhIms`) |
+| Wi-Fi and Hotspot | Working | 2.4 GHz and 5 GHz Wi-Fi (`wlan0`), screen-off deep sleep, and hotspot |
+| Bluetooth | Partial | Pairing and bonding work; A2DP/HFP profiles and `0x0811` HCI fix are merged on `lineage-24.0` for the next build |
+| Mobile Data and SMS | Working | Dual-SIM (`4G+2G` DSDS), LTE mobile data, SMS, and IMS/VoLTE registration |
+| Camera and Flashlight | Working | LineageOS Aperture (rear 8 MP, front 5 MP, 720p video) and rear/front flash torch |
+| GPS and Sensors | Partial | MT6627 GPS/GLONASS (`gnss@1.0` + `mnld`) works; `BMA254` auto-rotate and `STK3013` proximity `input` group fix is merged for the next build |
+| FM Radio and DRM | Working | Native MT6627 FM radio (`com.android.fmradio`, echo fix merged for next build) and ClearKey DRM |
+| Storage and Keys | Working | FUSE internal storage (~5.03 GiB `/data`), microSD, MTP/PTP/RNDIS, and all physical buttons |
+| Offline Charging | Working | Custom `mtkfb`-safe animated battery percentage charger (`mtk_charger`) |
+| Google Apps and Magisk | Working | Custom Linux 3.18 Core `MindTheGapps 17.0.0 ARM` zip and dual-boot `Magisk v31.1` recovery image |
+| Custom Kernel | Working | Linux `3.18.140-baopemp` with 64-bit Binder, `memfd_create` backport, XFRM IPsec ESP, 4-stream LZ4 ZRAM, `deadline` I/O, `westwood` + `FQ-CoDel`, and NEON crypto |
+
+## Downloads
+
+Download the latest release files from [GitHub Releases](https://github.com/baopemp/android_device_samsung_grandppltedx/releases/latest). Every boot and recovery image removes the red SEAndroid warning.
+
+| File | What It Is For |
 | :--- | :--- |
-| SoC | MediaTek MT6737T (`mt6735`), Quad-Core Cortex-A53 @ 1.44 GHz (32-bit `armv8-a` userspace) |
-| GPU | ARM Mali-T720 MP2 (OpenGL ES 2.0 `r7p0`, 598 MHz) |
-| Memory | 1.5 GB LPDDR3 + 512 MB `zram0` |
-| Storage | 8 GB eMMC (repartitioned to 2 GiB `/system`, 64 MiB `/cache`, ~5.03 GiB `/data`) + microSD |
-| Display | 5.0" PLS TFT, 540x960 (qHD, `240 dpi` `hdpi`), 59.71 Hz |
-| Battery | 2600 mAh removable Li-Ion |
-| Kernel | Linux `3.18.140-baopemp-a17` (64-bit Binder, `memfd_create` backport, XFRM IPsec ESP) |
+| `lineage-24.0-*-UNOFFICIAL-grandppltedx-2g.zip` | Main flashable LineageOS 24.0 ROM installed in TWRP (requires 2 GiB `/system` layout) |
+| `recovery-dual-a17-2g.tar` | Odin package bundling the 2 GiB `/system` partition layout (`pgpt.img`) and dual recovery (`recovery.img`) |
+| `boot_trampoline.img` | Modified boot image flashed in TWRP right after the ROM zip on the 2 GiB dual-recovery layout |
+| `MindTheGapps-17.0.0-arm-core-grandppltedx.zip` | Optional Linux 3.18-compatible Core Google Apps (GMS + Play Store, keeps Wallpaper & style and Settings search) |
+| `recovery_dual_a17_magisk.img` | Optional Magisk `v31.1`-patched dual recovery image flashed to Recovery in TWRP for root |
+| `pgpt_stock_restore.tar` | Optional Odin package to return to Samsung's stock 3 GB system / 4 GB data partitions |
 
-## Source-compiled hardware layer
+## Preparing From Stock Samsung ROM
 
-Every custom wrapper, shim, and platform HAL is compiled from source by Soong rather than shipped as prebuilt binaries:
+Back up all personal data first, because wiping and repartitioning erase everything. If your phone is still on Samsung's stock firmware without TWRP:
 
-* Graphics & ION: `hwcomposer.mt6735` (3-band RT `SCHED_FIFO` NEON triple-buffered framebuffer HWC), `libux` (Mali `android::Region` bridge), and native `libion` (`ion_legacy.c` for Linux 3.18) with source-patched `C2AllocatorIon.cpp` ashmem fallback
-* Audio, Camera, GPS & Power: `audio.primary.mt6735`, `libmtk_aud_shim`, `camera.mt6735` (rear 8 MP Sony IMX219 AF + front 5 MP Samsung S5K5E3YX + rear & front selfie LED flash/torch), `libmtk_cam_shim` (with Soong-managed `libshim_kitkat.so` and `libskia.so` symlinks), `libmtk_gps_shim` + `libcurl.vendor` (MT6627 GPS/GLONASS via `android.hardware.gnss@1.0`), and `power.mt6735` (interactive CPU boost & battery saver profiles)
-* Camera & Media: native LineageOS `Aperture` camera aligned to `SM-G532G` 720p rear/front `media_profiles.xml` (with Android 17 Camera2 `LEGACY` `CaptureResultExtras` NPE fix), plus hardware MT6737T VPU + MDP video decoding (`OMX.MTK.VIDEO.DECODER.{AVC,HEVC,MPEG4,H263,VPX,MPEG2}` up to `1080p60` / `1920x1088` High Profile Level 5 via source-compiled `libmtk_omx_shim` + `tools/patch_mtk_omx_vdec.py` outputting native `HAL_PIXEL_FORMAT_YV12`) and Codec2 `c2.android.*` fallback
-* Telephony, Init & Dual SIM: native `rild` and Samsung `libril` (`android.hardware.radio@1.4`, `ISap@1.1`, `IOemHook@1.0`) with source-level `physicalSlotId` Dual-SIM assignment, `libmtk_ril_shim` (P-CSCF, `v6->v11`, USIM 3GPP AKA, LTE/DDS bridges), and native C++ `libinit_grandppltedx` (`vendor_load_properties()` multi-variant G532G/F/M/MT & `/proc/simslot_count` detection)
-* Lights, Wi-Fi, Charger & System HALs: native Android 17 AIDL `android.hardware.light-service.lineage` (`SCAN_FOR_BACKLIGHT_DEVICES` for `/sys/class/backlight/panel` KTD3102 `max_brightness=306`), AIDL `android.hardware.wifi-service` + `wpa_supplicant` (with source-compiled `lib_driver_cmd_mt66xx` arming `NL80211_CMD_SET_WOWLAN` & `SETSUSPENDMODE` for screen-off Wi-Fi stability) + `hostapd` + `wificond`, `android.hardware.audio.service`, `android.hardware.bluetooth@1.0`, `android.hardware.camera.provider@2.4`, `android.hardware.gnss@1.0`, `android.hardware.health@2.1` + custom MTK framebuffer offline `mtk_charger` (without display-reset suspend hangs), `android.hardware.power@1.0`, `android.hardware.sensors@1.0`, `android.hardware.usb@1.3-service.basic`, `android.hardware.vibrator-service.legacy` + `vibrator.default`
-* Overlays & Properties: source-compiled `DEVICE_PACKAGE_OVERLAYS` (`overlay/` with accurate `2600 mAh` MT6737T `power_profile.xml`, Material 3 rounded corners, VoLTE/IMS/LTE CarrierConfig, and `overlay-lineage/` hardware keys) plus separated `configs/props/system.prop` and `configs/props/vendor.prop`
+1. Open Settings, About phone, Software info, and tap Build number 7 times to unlock Developer options.
+2. Open Developer options and turn on OEM unlock and USB debugging.
+3. Turn off the phone, then hold Volume Down + Home + Power and press Volume Up to enter Download Mode.
+4. Make sure FRP Lock shows OFF before flashing anything in Odin.
 
-## Repository layout
+## Installation (2 GiB `/system` Layout)
 
-| Path | Contents |
-| :--- | :--- |
-| `AndroidProducts.mk`, `BoardConfig.mk`, `device.mk`, `lineage_grandppltedx.mk` | Core LineageOS 24.0 product and board configuration (`lineage_grandppltedx-cp2a-userdebug`) |
-| `hal/` | Soong `Android.bp` and C/C++/Kotlin sources for `hwcomposer.mt6735`, `libux`, `audio.primary.mt6735`, `libmtk_aud_shim`, `camera.mt6735`, `libmtk_cam_shim`, `libmtk_gps_shim`, `libmtk_omx_shim`, `libmtk_ril_shim`, `lib_driver_cmd_mt66xx`, `mtk_charger`, `power.mt6735`, and `PhhIms` Android 17 patches |
-| `init/` | Native C++ `libinit_grandppltedx` (`vendor_load_properties()`) for automatic `SM-G532G/F/M/MT` variant and single/dual-SIM detection |
-| `bluetooth/`, `include/` | MT6627 Bluetooth build config (`bdroid_buildcfg.h`) and Samsung RIL 1.4 header (`include/telephony/ril.h`) |
-| `overlay/`, `overlay-lineage/` | Source-compiled framework (`power_profile.xml`, `config.xml`), Telephony, CarrierConfig, and LineageSDK overlays |
-| `configs/` | `props/` (`system.prop`, `vendor.prop`), `audio/`, `gps/`, `wifi/`, `hostapd/`, `media/`, `init/` (plus vendor service overrides), `ims/`, `keylayout/` |
-| `rootdir/` | `fstab.mt6735`, `init.mt6735.rc`, `ueventd.mt6735.rc` |
-| `patches/` | Upstream Android 17 legacy-kernel patch runner, minimal `cts/libs/json` + `hardware/samsung/ril` fetchers, and MT6737T source patches (`vold`, Bluetooth HCI, Codec2 ashmem, Dual-SIM `libril`) |
-| `local_manifests/` | Trimmed 32-bit single-ABI `grandppltedx-24.0.xml` manifest pinning GLES 2 WebView 145 |
-| `partitions/` | 2 GiB `/system` GPT partition tables (`pgpt_2g_sys.bin`, `pgpt_2g_sys.tar`, `sgpt_2g_sys.bin`) |
-| `tools/` | Kernel configurator (`build_a17_kernel.py`), ELF section header helper (`add_shdr5.py`), framework Camera2 `LEGACY` patcher (`apply_framework_patches.py`), and deterministic stock blob patchers (`patch_audio.py`, `patch_mtk_omx_vdec.py`) |
-| `proprietary-files.txt`, `extract-files.sh` | Stock Samsung/MediaTek proprietary blob manifest and vendor tree generator (`vendor/samsung/grandppltedx`) |
+LineageOS 24.0 uses a 2 GiB `/system` partition (`~5.03 GiB` `/data`) and the dual-boot recovery layout so Samsung's stock bootloader write protection never blocks booting.
 
-## Building from source
+1. Open Odin, uncheck Auto Reboot in Options, put `recovery-dual-a17-2g.tar` in the AP slot, and click Start.
+2. After Odin shows PASS, hold Volume Down + Power until the screen turns black, then immediately hold Volume Up + Home + Power to boot into TWRP.
+3. In TWRP, go to Wipe, Format Data (type `yes`), then go to Advanced Wipe and wipe System and Cache.
+4. Copy `lineage-24.0-*-UNOFFICIAL-grandppltedx-2g.zip` and `boot_trampoline.img` to the phone, and install the ROM zip first.
+5. Before rebooting, tap Install, tap Install Image, pick `boot_trampoline.img`, select **Boot**, and swipe to flash.
+6. If you want Google Apps or Magisk, follow the optional steps below before rebooting; otherwise tap Reboot to System. Normal startup boots into LineageOS automatically, and holding Volume Up + Home + Power opens TWRP.
 
-1. Initialize LineageOS 24.0 and install the trimmed local manifest:
+### Optional: Google Apps (MindTheGapps 17.0.0 ARM Core)
+
+Standard `MindTheGapps-17.0.0-arm` ships an EROFS `com.google.android.gmssystem.prodvic.apex` that Linux 3.18 cannot mount and exceeds 2 GiB `/system`. Use `MindTheGapps-17.0.0-arm-core-grandppltedx.zip` from Releases instead:
+
+1. Copy `MindTheGapps-17.0.0-arm-core-grandppltedx.zip` to the phone.
+2. In TWRP, flash it right after the LineageOS 24.0 ROM zip and `boot_trampoline.img`, before booting Android for the first time.
+3. Reboot to System. Google Play Services and Play Store are active on first boot while keeping Wallpaper & style and Settings search intact.
+
+### Optional: Root with Magisk v31.1
+
+Do not flash a standard Magisk zip directly in TWRP, because it patches `boot_trampoline.img` instead of the Android 17 ramdisk inside dual recovery.
+
+1. Copy `recovery_dual_a17_magisk.img` to the phone and boot into TWRP.
+2. Tap Install, tap Install Image, pick `recovery_dual_a17_magisk.img`, select **Recovery**, and swipe to flash.
+3. Reboot to System and install `Magisk-v31.1.apk` from [topjohnwu/Magisk](https://github.com/topjohnwu/Magisk/releases). If Magisk prompts for Additional Setup, let it complete without flashing directly to Boot.
+
+To return to Samsung's original partition sizes later, flash `pgpt_stock_restore.tar` in Odin's AP slot and reformat System, Cache, and Data in TWRP.
+
+## Building From Source
+
+1. Initialize LineageOS 24.0 with the trimmed single-ABI local manifest:
 
 ```bash
 mkdir -p los24/.repo/local_manifests && cd los24
@@ -56,21 +85,19 @@ curl -fsSL https://raw.githubusercontent.com/baopemp/android_device_samsung_gran
 repo sync -c --depth=1 --no-tags --no-clone-bundle --force-sync -j4
 ```
 
-2. Fetch minimal `cts/libs/json` + `hardware/samsung/ril` and apply all Android 17 legacy-kernel and MT6737T source patches:
+2. Fetch `cts/libs/json` + `hardware/samsung/ril` and apply all Android 17 legacy-kernel and MT6737T source patches:
 
 ```bash
 bash device/samsung/grandppltedx/patches/apply-patches.sh "$(pwd)"
 ```
 
-3. Extract stock Samsung/MediaTek proprietary blobs (`vendor/samsung/grandppltedx`) from a running device via ADB or a local dump, and stage your `3.18.140-baopemp-a17` kernel at `device/samsung/grandppltedx/prebuilt/zImage` (compiled from `almondnguyen/android_kernel_samsung_grandppltedx` + `linux-stable v3.18.140` using `tools/build_a17_kernel.py` and GCC 4.9, since Android 17 removed GCC 4.9 for inline Linux 3.18 builds):
+3. Extract proprietary blobs (`vendor/samsung/grandppltedx`) and stage the `3.18.140-baopemp` kernel (`tools/build_kernel.py` + GCC 4.9) at `device/samsung/grandppltedx/prebuilt/zImage`:
 
 ```bash
 bash device/samsung/grandppltedx/extract-files.sh /path/to/grandppltedx_dump
 ```
 
-4. Optionally place release signing keys (`releasekey`, `platform`, `shared`, `media`) in `vendor/lineage-priv/keys/` with `keys.mk`.
-
-5. Configure and compile:
+4. Configure and build:
 
 ```bash
 source build/envsetup.sh
@@ -78,19 +105,9 @@ lunch lineage_grandppltedx-cp2a-userdebug
 mka systemimage -j$(nproc)
 ```
 
-## Partition layout (2 GiB `/system`)
-
-| Partition | Size | Mount / Use |
-| :--- | :--- | :--- |
-| `mmcblk0p13` | 16 MiB | Recovery (`recovery_dual_a17.img`, dual-boot slot for Android 17 + TWRP 3.6.1) |
-| `mmcblk0p14` | 16 MiB | Boot (`boot_trampoline.img`) |
-| `mmcblk0p26` | 2 GiB | `/system` (ext4, system-as-root) |
-| `mmcblk0p27` | 64 MiB | `/cache` |
-| `mmcblk0p29` | ~5.03 GiB | `/data` and internal storage |
-
 ## Credits
 
 * LineageOS Project for Android 17 / LineageOS 24.0
-* [rINanDO/galaxys2-patches](https://github.com/rINanDO/galaxys2-patches) and [rINanDO/android_hardware_samsung](https://github.com/rINanDO/android_hardware_samsung) for the Linux 3.x/4.x Android 17 compatibility patches and Samsung RIL 1.4 HAL
-* [almondnguyen/android_kernel_samsung_grandppltedx](https://github.com/almondnguyen/android_kernel_samsung_grandppltedx) and [almondnguyen/android_device_samsung_grandppltedx](https://github.com/almondnguyen/android_device_samsung_grandppltedx) for the MT6737T kernel base and stock `SM-G532G` reference configs (`power_profile.xml`, `bdroid_buildcfg.h`, Wi-Fi/hostapd overlays)
+* [rINanDO/galaxys2-patches](https://github.com/rINanDO/galaxys2-patches) and [rINanDO/android_hardware_samsung](https://github.com/rINanDO/android_hardware_samsung) for Linux 3.x/4.x Android 17 patches and Samsung RIL 1.4 HAL
+* [almondnguyen/android_kernel_samsung_grandppltedx](https://github.com/almondnguyen/android_kernel_samsung_grandppltedx) and [almondnguyen/android_device_samsung_grandppltedx](https://github.com/almondnguyen/android_device_samsung_grandppltedx) for the MT6737T kernel base and stock reference configs
 * [phhusson/ims](https://github.com/phhusson/ims) for the userspace IMS/VoLTE stack base
