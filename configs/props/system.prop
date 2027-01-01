@@ -26,6 +26,9 @@ pm.dexopt.bg-dexopt=speed-profile
 pm.dexopt.install=verify
 pm.dexopt.install-bulk=verify
 
-# Bluetooth & ADB diagnostics
+# Bluetooth, Storage (FUSE only; disable legacy sdcardfs on Linux 3.18) & ADB diagnostics
 ro.bt.bdaddr_path=/efs/bluetooth/bt_addr
+ro.sys.sdcardfs=false
+external_storage.sdcardfs.enabled=0
+persist.sys.fuse=true
 persist.log.tag.AdbDebuggingManager=S
