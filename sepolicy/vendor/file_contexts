@@ -2,3 +2,4 @@
 /misc(/.*)?         u:object_r:rootfs:s0
 /protect_f(/.*)?    u:object_r:efs_file:s0
 /protect_s(/.*)?    u:object_r:efs_file:s0
+/tombstones         u:object_r:rootfs:s0
