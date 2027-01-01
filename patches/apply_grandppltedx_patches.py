@@ -171,12 +171,14 @@ apply_once(
 )
 
 # 6. GNSS 1.0 HIDL Gnss.cpp: run legacy mGnssIface->init() asynchronously so MTK gps.mt6735.so callbacks never deadlock system_server
-apply_once(
-    "hardware/interfaces/gnss/1.0/default/Gnss.cpp",
-    "#include <log/log.h>\n",
-    "#include <log/log.h>\n#include <thread>\n",
-    "gnss_include_thread",
-)
+gnss_cpp = os.path.join(ROOT, "hardware/interfaces/gnss/1.0/default/Gnss.cpp")
+if os.path.exists(gnss_cpp):
+    gtxt = open(gnss_cpp, "r", encoding="utf-8").read()
+    if "#include <thread>" not in gtxt:
+        open(gnss_cpp, "w", encoding="utf-8", newline="\n").write("#include <thread>\n" + gtxt)
+        print("[OK]   gnss_include_thread -> hardware/interfaces/gnss/1.0/default/Gnss.cpp")
+    else:
+        print("[SKIP] gnss_include_thread already applied in hardware/interfaces/gnss/1.0/default/Gnss.cpp")
 
 apply_once(
     "hardware/interfaces/gnss/1.0/default/Gnss.cpp",
