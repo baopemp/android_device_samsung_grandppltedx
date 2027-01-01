@@ -723,7 +723,6 @@ def configure_defconfig(kdir, tc_prefix, enable_oc=False):
         "--enable", "SECURITY_SELINUX_DEVELOP",
         "--enable", "NETFILTER_XT_MATCH_SOCKET",
         "--enable", "SCHED_AUTOGROUP",
-        "--enable", "TCP_FASTOPEN",
         "--enable", "IPV6_OPTIMISTIC_DAD",
         # ZRAM + LZ4
         "--enable", "ZRAM",
@@ -789,7 +788,6 @@ def configure_defconfig(kdir, tc_prefix, enable_oc=False):
         "CONFIG_SECURITY_SELINUX_DEVELOP=y",
         "CONFIG_NETFILTER_XT_MATCH_SOCKET=y",
         "CONFIG_SCHED_AUTOGROUP=y",
-        "CONFIG_TCP_FASTOPEN=y",
     ]
     missing = [r for r in required if r not in final_cfg]
     if missing:
