@@ -205,3 +205,15 @@ apply_once(
     '    out.base.physicalSlotId = (svc && strcmp(svc, "slot2") == 0) ? 1 : 0;\n',
     "samsung_libril_dsds_slot2_id",
 )
+
+# 7. Wi-Fi fallback HAL: return WIFI_SUCCESS so android.hardware.wifi-service uses AOSP stub table without /vendor/etc/wifi/vendor_hals
+apply_once(
+    "frameworks/opt/net/wifi/libwifi_hal/wifi_hal_fallback.cpp",
+    "wifi_error init_wifi_vendor_hal_func_table(wifi_hal_fn *fn) {\n"
+    "  return WIFI_ERROR_NOT_SUPPORTED;\n"
+    "}\n",
+    "wifi_error init_wifi_vendor_hal_func_table(wifi_hal_fn *fn) {\n"
+    "  return fn ? WIFI_SUCCESS : WIFI_ERROR_INVALID_ARGS;\n"
+    "}\n",
+    "wifi_hal_fallback_success",
+)

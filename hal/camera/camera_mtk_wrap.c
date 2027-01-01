@@ -207,7 +207,64 @@ static void swap_chroma_inplace(uint8_t *frame, int w, int h, int is_sp) {
     }
 }
 
+typedef struct {
+    int32_t msg_type;
+    int32_t ext1;
+    int32_t ext2;
+    void *user;
+} notify_item_t;
+
+#define NOTIFY_Q_SIZE 64
+static notify_item_t g_nq[NOTIFY_Q_SIZE];
+static int g_nq_head = 0, g_nq_tail = 0;
+static pthread_mutex_t g_nq_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t g_nq_cond = PTHREAD_COND_INITIALIZER;
+static int g_nq_started = 0;
+
+static void *notify_worker_fn(void *arg) {
+    (void)arg;
+    for (;;) {
+        pthread_mutex_lock(&g_nq_lock);
+        while (g_nq_head == g_nq_tail) {
+            pthread_cond_wait(&g_nq_cond, &g_nq_lock);
+        }
+        notify_item_t it = g_nq[g_nq_tail];
+        g_nq_tail = (g_nq_tail + 1) % NOTIFY_Q_SIZE;
+        camera_notify_callback cb = g_real_notify;
+        void *fallback_user = g_saved_user;
+        pthread_mutex_unlock(&g_nq_lock);
+        if (cb) cb(it.msg_type, it.ext1, it.ext2, it.user ? it.user : fallback_user);
+    }
+    return NULL;
+}
+
+static void ensure_notify_worker(void) {
+    pthread_mutex_lock(&g_nq_lock);
+    if (!g_nq_started) {
+        pthread_t th;
+        if (pthread_create(&th, NULL, notify_worker_fn, NULL) == 0) {
+            pthread_detach(th);
+            g_nq_started = 1;
+        }
+    }
+    pthread_mutex_unlock(&g_nq_lock);
+}
+
 static void w_notify_cb(int32_t msg_type, int32_t ext1, int32_t ext2, void *user) {
+    ensure_notify_worker();
+    pthread_mutex_lock(&g_nq_lock);
+    int next = (g_nq_head + 1) % NOTIFY_Q_SIZE;
+    if (next != g_nq_tail) {
+        g_nq[g_nq_head].msg_type = msg_type;
+        g_nq[g_nq_head].ext1 = ext1;
+        g_nq[g_nq_head].ext2 = ext2;
+        g_nq[g_nq_head].user = user;
+        g_nq_head = next;
+        pthread_cond_signal(&g_nq_cond);
+        pthread_mutex_unlock(&g_nq_lock);
+        return;
+    }
+    pthread_mutex_unlock(&g_nq_lock);
     if (g_real_notify) g_real_notify(msg_type, ext1, ext2, user ? user : g_saved_user);
 }
 static void w_data_cb(int32_t msg_type, const void *data, unsigned int index, void *metadata, void *user) {
