@@ -77,12 +77,14 @@ service wmt_loader /system/bin/wmt_loader
     user root
     group root system
     oneshot
+    disabled
     seclabel u:r:init:s0
 
 service 6620_launcher /system/bin/6620_launcher -p /system/etc/firmware/
     class core
     user root
     group root system
+    disabled
     seclabel u:r:init:s0
 
 service mtk_wifi_init /system/bin/mtk_wifi_init.sh

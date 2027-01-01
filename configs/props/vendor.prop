@@ -12,6 +12,7 @@ ro.hardware.sensors=mt6735
 # Mali-T720 MP2 OpenGL ES 2.0 & RenderEngine
 debug.renderengine.backend=gles
 debug.sf.enable_gl_backpressure=0
+ro.surface_flinger.max_frame_buffer_acquired_buffers=3
 ro.opengles.version=131072
 ro.zygote.disable_gl_preload=true
 ro.bq.gpu_to_cpu_unsupported=1

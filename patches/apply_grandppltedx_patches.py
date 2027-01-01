@@ -103,6 +103,16 @@ apply_once(
     "bt_hci_unsolicited_warn",
 )
 
+# 2b. Bluetooth hci_layer.cc: treat COMMAND_STATUS(UNKNOWN_HCI_COMMAND) as CommandComplete even for non-vendor BT 4.1+ opcodes (e.g. 0x0c5a on MT6735 BT 4.0)
+apply_once(
+    "packages/modules/Bluetooth/system/gd/hci/hci_layer.cc",
+    "    if (is_vendor_specific && (is_status && waiting_for == WaitingFor::COMPLETE) &&\n"
+    "        (status_view.IsValid() && status_view.GetStatus() == ErrorCode::UNKNOWN_HCI_COMMAND)) {\n",
+    "    if ((is_status && waiting_for == WaitingFor::COMPLETE) &&\n"
+    "        (status_view.IsValid() && status_view.GetStatus() == ErrorCode::UNKNOWN_HCI_COMMAND)) {\n",
+    "bt_hci_unknown_cmd_status_compat",
+)
+
 # 3. Bluetooth controller_impl.cc: gracefully finish extended features query when MT6735 returns 0x30 on page > 0
 apply_once(
     "packages/modules/Bluetooth/system/gd/hci/controller_impl.cc",
@@ -132,6 +142,21 @@ apply_once(
     "      mIonFd(-1) {\n"
     "    if (mInit == C2_OMITTED) { return; }\n",
     "codec2_ion_ashmem_fallback",
+)
+
+# 4b. Codec2 C2AllocatorIon.cpp: guard setUsageMapper against null mTraits when mInit == C2_OMITTED
+apply_once(
+    "frameworks/av/media/codec2/vndk/C2AllocatorIon.cpp",
+    "void C2AllocatorIon::setUsageMapper(\n"
+    "        const UsageMapperFn &mapper, uint64_t minUsage, uint64_t maxUsage, uint64_t blockSize) {\n"
+    "    std::lock_guard<std::mutex> lock(mUsageMapperLock);\n",
+    "void C2AllocatorIon::setUsageMapper(\n"
+    "        const UsageMapperFn &mapper, uint64_t minUsage, uint64_t maxUsage, uint64_t blockSize) {\n"
+    "    std::lock_guard<std::mutex> lock(mUsageMapperLock);\n"
+    "    if (!mTraits) {\n"
+    "        return;\n"
+    "    }\n",
+    "codec2_ion_set_usage_mapper_guard",
 )
 
 # 5. Samsung libril ril_service.cpp: assign physicalSlotId=1 when running as vendor.ril-daemon2 ("slot2")

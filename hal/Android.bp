@@ -192,3 +192,9 @@ cc_library_shared {
         "libdl",
     ],
 }
+
+install_symlink {
+    name: "audio_param_system_symlink",
+    installed_location: "etc/audio_param",
+    symlink_target: "/vendor/etc/audio_param",
+}

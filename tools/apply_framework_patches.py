@@ -82,8 +82,40 @@ def patch_camera_device_impl(root: str) -> str:
     return "PATCHED"
 
 
+def patch_advanced_protection_config_loader(root: str) -> str:
+    path = os.path.join(
+        root,
+        "frameworks/base/services/core/java/com/android/server/security/advancedprotection/AdvancedProtectionConfigLoader.java",
+    )
+    with open(path, "r", encoding="utf-8") as f:
+        src = f.read()
+
+    old_block = (
+        "        Boolean featureFlagValue = AconfigFlags.getInstance().getFlagValue(featureFlag);\n"
+        "        if (featureFlagValue == null) {\n"
+        "            throw new IllegalArgumentException(\"Invalid feature flag: \" + featureFlag);\n"
+        "        }"
+    )
+    new_block = (
+        "        Boolean featureFlagValue = AconfigFlags.getInstance().getFlagValue(featureFlag);\n"
+        "        if (featureFlagValue == null) {\n"
+        "            return false;\n"
+        "        }"
+    )
+
+    if new_block in src:
+        return "ALREADY_PATCHED"
+    if old_block not in src:
+        raise RuntimeError(f"Expected isFeatureFlagEnabled block not found in {path}")
+    src = src.replace(old_block, new_block, 1)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(src)
+    return "PATCHED"
+
+
 if __name__ == "__main__":
     aosp_root = sys.argv[1] if len(sys.argv) > 1 else "/content/los24"
     r1 = patch_capture_result_extras(aosp_root)
     r2 = patch_camera_device_impl(aosp_root)
-    print(f"CaptureResultExtras.java={r1} CameraDeviceImpl.java={r2}")
+    r3 = patch_advanced_protection_config_loader(aosp_root)
+    print(f"CaptureResultExtras.java={r1} CameraDeviceImpl.java={r2} AdvancedProtectionConfigLoader.java={r3}")

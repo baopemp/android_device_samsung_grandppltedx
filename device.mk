@@ -36,6 +36,7 @@ PRODUCT_PACKAGES += \
     libion.vendor \
     audio.primary.mt6735 \
     libmtk_aud_shim \
+    audio_param_system_symlink \
     camera.mt6735 \
     libmtk_cam_shim \
     libmtk_cam_shim_kitkat_symlink \
