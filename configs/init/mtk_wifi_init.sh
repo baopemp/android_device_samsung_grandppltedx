@@ -1,4 +1,17 @@
 #!/system/bin/sh
+if [ ! -s /data/vendor/wifi/wpa/wpa_supplicant.conf ]; then
+  mkdir -p /data/vendor/wifi/wpa/sockets
+  cat << 'EOF' > /data/vendor/wifi/wpa/wpa_supplicant.conf
+update_config=1
+eapol_version=1
+ap_scan=1
+fast_reauth=1
+pmf=0
+EOF
+  chown -R wifi:wifi /data/vendor/wifi/wpa 2>/dev/null || true
+  chmod 0770 /data/vendor/wifi/wpa /data/vendor/wifi/wpa/sockets 2>/dev/null || true
+  chmod 0660 /data/vendor/wifi/wpa/wpa_supplicant.conf 2>/dev/null || true
+fi
 for i in 1 2 3 4 5 6 7 8 9 10; do
   [ -e /dev/wmtWifi ] && break
   sleep 1
