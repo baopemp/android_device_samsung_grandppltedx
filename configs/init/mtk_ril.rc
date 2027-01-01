@@ -16,9 +16,51 @@ on post-fs-data
     exec_start mtk_ril_setup_pre
 
 on boot
-    chown radio radio /dev/ccci_monitor /dev/ccci_fs /dev/ccci_rpc /dev/ccci_aud /dev/ccci_ioctl0 /dev/ccci_ioctl1 /dev/ccci_ioctl2 /dev/ccci_ioctl3 /dev/ccci_ioctl4 /dev/ccci_ipc_1220_0 /dev/ccci_ipc_2 /dev/ccci_ipc_4 /dev/ccci_ipc_5 /dev/ccci_umts_ipc0 /dev/ccci_umts_ipc1 /dev/ttyC0 /dev/ttyC1 /dev/ttyC2 /dev/ttyC3 /dev/ttyC4
-    chmod 0666 /dev/ccci_monitor /dev/ccci_fs /dev/ccci_rpc /dev/ccci_aud /dev/ccci_ioctl0 /dev/ccci_ioctl1 /dev/ccci_ioctl2 /dev/ccci_ioctl3 /dev/ccci_ioctl4 /dev/ccci_ipc_1220_0 /dev/ccci_ipc_2 /dev/ccci_ipc_4 /dev/ccci_ipc_5 /dev/ccci_umts_ipc0 /dev/ccci_umts_ipc1 /dev/ttyC0 /dev/ttyC1 /dev/ttyC2 /dev/ttyC3 /dev/ttyC4
-    chmod 0666 /dev/umts_boot0 /dev/umts_ipc0 /dev/umts_ipc1 /dev/umts_router /dev/umts_csd
+    chown radio radio /dev/ccci_monitor
+    chown radio radio /dev/ccci_fs
+    chown radio radio /dev/ccci_rpc
+    chown radio radio /dev/ccci_aud
+    chown radio radio /dev/ccci_ioctl0
+    chown radio radio /dev/ccci_ioctl1
+    chown radio radio /dev/ccci_ioctl2
+    chown radio radio /dev/ccci_ioctl3
+    chown radio radio /dev/ccci_ioctl4
+    chown radio radio /dev/ccci_ipc_1220_0
+    chown radio radio /dev/ccci_ipc_2
+    chown radio radio /dev/ccci_ipc_4
+    chown radio radio /dev/ccci_ipc_5
+    chown radio radio /dev/ccci_umts_ipc0
+    chown radio radio /dev/ccci_umts_ipc1
+    chown radio radio /dev/ttyC0
+    chown radio radio /dev/ttyC1
+    chown radio radio /dev/ttyC2
+    chown radio radio /dev/ttyC3
+    chown radio radio /dev/ttyC4
+    chmod 0666 /dev/ccci_monitor
+    chmod 0666 /dev/ccci_fs
+    chmod 0666 /dev/ccci_rpc
+    chmod 0666 /dev/ccci_aud
+    chmod 0666 /dev/ccci_ioctl0
+    chmod 0666 /dev/ccci_ioctl1
+    chmod 0666 /dev/ccci_ioctl2
+    chmod 0666 /dev/ccci_ioctl3
+    chmod 0666 /dev/ccci_ioctl4
+    chmod 0666 /dev/ccci_ipc_1220_0
+    chmod 0666 /dev/ccci_ipc_2
+    chmod 0666 /dev/ccci_ipc_4
+    chmod 0666 /dev/ccci_ipc_5
+    chmod 0666 /dev/ccci_umts_ipc0
+    chmod 0666 /dev/ccci_umts_ipc1
+    chmod 0666 /dev/ttyC0
+    chmod 0666 /dev/ttyC1
+    chmod 0666 /dev/ttyC2
+    chmod 0666 /dev/ttyC3
+    chmod 0666 /dev/ttyC4
+    chmod 0666 /dev/umts_boot0
+    chmod 0666 /dev/umts_ipc0
+    chmod 0666 /dev/umts_ipc1
+    chmod 0666 /dev/umts_router
+    chmod 0666 /dev/umts_csd
 
 on property:sys.boot_completed=1
     chown media audio /dev/ccci_aud
