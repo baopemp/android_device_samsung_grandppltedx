@@ -138,7 +138,7 @@ apply_once(
     "bt_controller_ext_features",
 )
 
-# 4. Codec2 C2AllocatorIon.cpp: return C2_OMITTED so Codec2 falls back cleanly to ashmem (C2AllocatorBlob)
+# 4. Codec2 C2AllocatorIon.cpp + C2Store.cpp: route DEFAULT_LINEAR/ION cleanly to C2AllocatorBlob (ashmem) and keep mTraits non-null
 apply_once(
     "frameworks/av/media/codec2/vndk/C2AllocatorIon.cpp",
     "C2AllocatorIon::C2AllocatorIon(id_t id)\n"
@@ -147,23 +147,41 @@ apply_once(
     "C2AllocatorIon::C2AllocatorIon(id_t id)\n"
     "    : mInit(C2_OMITTED),\n"
     "      mIonFd(-1) {\n"
-    "    if (mInit == C2_OMITTED) { return; }\n",
+    "    C2MemoryUsage minUsage = { 0, 0 };\n"
+    "    C2MemoryUsage maxUsage = { C2MemoryUsage::CPU_READ, C2MemoryUsage::CPU_WRITE };\n"
+    "    Traits traits = { \"android.allocator.ion\", id, LINEAR, minUsage, maxUsage };\n"
+    "    mTraits = std::make_shared<Traits>(traits);\n"
+    "    mBlockSize = ::getpagesize();\n"
+    "    return;\n",
     "codec2_ion_ashmem_fallback",
 )
 
-# 4b. Codec2 C2AllocatorIon.cpp: guard setUsageMapper against null mTraits when mInit == C2_OMITTED
 apply_once(
-    "frameworks/av/media/codec2/vndk/C2AllocatorIon.cpp",
-    "void C2AllocatorIon::setUsageMapper(\n"
-    "        const UsageMapperFn &mapper, uint64_t minUsage, uint64_t maxUsage, uint64_t blockSize) {\n"
-    "    std::lock_guard<std::mutex> lock(mUsageMapperLock);\n",
-    "void C2AllocatorIon::setUsageMapper(\n"
-    "        const UsageMapperFn &mapper, uint64_t minUsage, uint64_t maxUsage, uint64_t blockSize) {\n"
-    "    std::lock_guard<std::mutex> lock(mUsageMapperLock);\n"
-    "    if (!mTraits) {\n"
-    "        return;\n"
-    "    }\n",
-    "codec2_ion_set_usage_mapper_guard",
+    "frameworks/av/media/codec2/vndk/C2Store.cpp",
+    "    case C2PlatformAllocatorStore::ION:\n"
+    "    case C2AllocatorStore::DEFAULT_LINEAR:\n"
+    "        if (using_ion())\n"
+    "            *allocator = fetchIonAllocator();\n"
+    "        else\n"
+    "            *allocator = fetchDmaBufAllocator();\n"
+    "        break;\n",
+    "    case C2PlatformAllocatorStore::ION:\n"
+    "    case C2AllocatorStore::DEFAULT_LINEAR:\n"
+    "        *allocator = fetchBlobAllocator();\n"
+    "        break;\n",
+    "codec2_store_use_blob_ashmem",
+)
+
+# 6. GNSS 1.0 HIDL Gnss.cpp: run legacy mGnssIface->init() asynchronously so MTK gps.mt6735.so callbacks never deadlock system_server
+apply_once(
+    "hardware/interfaces/gnss/1.0/default/Gnss.cpp",
+    "    return (mGnssIface->init(&sGnssCb) == 0);\n",
+    "    const GpsInterface* iface = mGnssIface;\n"
+    "    std::thread([iface]() {\n"
+    "        iface->init(&sGnssCb);\n"
+    "    }).detach();\n"
+    "    return true;\n",
+    "gnss_async_init_no_deadlock",
 )
 
 # 5. Samsung libril ril_service.cpp: assign physicalSlotId=1 when running as vendor.ril-daemon2 ("slot2")
