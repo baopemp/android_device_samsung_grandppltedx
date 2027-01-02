@@ -12,11 +12,11 @@ The earlier LineageOS 11.0 (Android 4.4.4 KitKat) tree lives on the `cm-11.0` br
 | Video Playback and Recording | Working | Hardware MT6737T VPU decoders (`OMX.MTK.VIDEO.DECODER.*` up to 1080p60) and `c2.android.avc.encoder` |
 | Audio and Calls | Working | Speaker, earpiece, headset, microphone, Dual-SIM calling, and VoLTE (`PhhIms`) |
 | Wi-Fi and Hotspot | Working | 2.4 GHz and 5 GHz Wi-Fi (`wlan0`), screen-off deep sleep, and hotspot |
-| Bluetooth | Partial | Pairing and bonding work; A2DP/HFP profiles and `0x0811` HCI fix are merged on `lineage-24.0` for the next build |
+| Bluetooth | Working | Pairing, bonding, and all 14 BR/EDR and BLE profiles (`A2DP`, `HFP`, `AVRCP`, `HID`, `GATT`, etc.); `0x0811` HCI compat patch is merged on `lineage-24.0` for the next full compile |
 | Mobile Data and SMS | Working | Dual-SIM (`4G+2G` DSDS), LTE mobile data, SMS, and IMS/VoLTE registration |
 | Camera and Flashlight | Working | LineageOS Aperture (rear 8 MP, front 5 MP, 720p video) and rear/front flash torch |
-| GPS and Sensors | Partial | MT6627 GPS/GLONASS (`gnss@1.0` + `mnld`) works; `BMA254` auto-rotate and `STK3013` proximity `input` group fix is merged for the next build |
-| FM Radio and DRM | Working | Native MT6627 FM radio (`com.android.fmradio`, echo fix merged for next build) and ClearKey DRM |
+| GPS and Sensors | Working | MT6627 GPS/GLONASS (`gnss@1.0` + `mnld`), `BMA254` auto-rotate, and `STK3013` proximity sensors |
+| FM Radio and DRM | Working | Native MT6627 FM radio (`com.android.fmradio`, echo fixed) and ClearKey DRM |
 | Storage and Keys | Working | FUSE internal storage (~5.03 GiB `/data`), microSD, MTP/PTP/RNDIS, and all physical buttons |
 | Offline Charging | Working | Custom `mtkfb`-safe animated battery percentage charger (`mtk_charger`) |
 | Google Apps and Magisk | Working | Custom Linux 3.18 Core `MindTheGapps 17.0.0 ARM` zip and dual-boot `Magisk v31.1` recovery image |
@@ -28,9 +28,8 @@ Download the latest release files from [GitHub Releases](https://github.com/baop
 
 | File | What It Is For |
 | :--- | :--- |
-| `lineage-24.0-*-UNOFFICIAL-grandppltedx-2g.zip` | Main flashable LineageOS 24.0 ROM installed in TWRP (requires 2 GiB `/system` layout) |
-| `recovery-dual-a17-2g.tar` | Odin package bundling the 2 GiB `/system` partition layout (`pgpt.img`) and dual recovery (`recovery.img`) |
-| `boot_trampoline.img` | Modified boot image flashed in TWRP right after the ROM zip on the 2 GiB dual-recovery layout |
+| `lineage-24.0-*-UNOFFICIAL-grandppltedx-2g.zip` | Main flashable LineageOS 24.0 ROM installed in TWRP (requires 2 GiB `/system` layout; flashes `system`, `boot`, and dual `recovery` automatically) |
+| `recovery-dual-a17-2g.tar` | Odin AP package bundling the 2 GiB `/system` partition layout (`pgpt.img`) and dual recovery (`recovery.img`) |
 | `MindTheGapps-17.0.0-arm-core-grandppltedx.zip` | Optional Linux 3.18-compatible Core Google Apps (GMS + Play Store, keeps Wallpaper & style and Settings search) |
 | `recovery_dual_a17_magisk.img` | Optional Magisk `v31.1`-patched dual recovery image flashed to Recovery in TWRP for root |
 | `pgpt_stock_restore.tar` | Optional Odin package to return to Samsung's stock 3 GB system / 4 GB data partitions |
@@ -51,16 +50,15 @@ LineageOS 24.0 uses a 2 GiB `/system` partition (`~5.03 GiB` `/data`) and the du
 1. Open Odin, uncheck Auto Reboot in Options, put `recovery-dual-a17-2g.tar` in the AP slot, and click Start.
 2. After Odin shows PASS, hold Volume Down + Power until the screen turns black, then immediately hold Volume Up + Home + Power to boot into TWRP.
 3. In TWRP, go to Wipe, Format Data (type `yes`), then go to Advanced Wipe and wipe System and Cache.
-4. Copy `lineage-24.0-*-UNOFFICIAL-grandppltedx-2g.zip` and `boot_trampoline.img` to the phone, and install the ROM zip first.
-5. Before rebooting, tap Install, tap Install Image, pick `boot_trampoline.img`, select **Boot**, and swipe to flash.
-6. If you want Google Apps or Magisk, follow the optional steps below before rebooting; otherwise tap Reboot to System. Normal startup boots into LineageOS automatically, and holding Volume Up + Home + Power opens TWRP.
+4. Copy `lineage-24.0-*-UNOFFICIAL-grandppltedx-2g.zip` to the phone and install it in TWRP (this flashes `system`, `boot`, and dual `recovery` in one step).
+5. If you want Google Apps or Magisk, follow the optional steps below before rebooting; otherwise tap Reboot to System. Normal startup boots into LineageOS automatically, and holding Volume Up + Home + Power opens TWRP.
 
 ### Optional: Google Apps (MindTheGapps 17.0.0 ARM Core)
 
 Standard `MindTheGapps-17.0.0-arm` ships an EROFS `com.google.android.gmssystem.prodvic.apex` that Linux 3.18 cannot mount and exceeds 2 GiB `/system`. Use `MindTheGapps-17.0.0-arm-core-grandppltedx.zip` from Releases instead:
 
 1. Copy `MindTheGapps-17.0.0-arm-core-grandppltedx.zip` to the phone.
-2. In TWRP, flash it right after the LineageOS 24.0 ROM zip and `boot_trampoline.img`, before booting Android for the first time.
+2. In TWRP, flash it right after the LineageOS 24.0 ROM zip, before booting Android for the first time.
 3. Reboot to System. Google Play Services and Play Store are active on first boot while keeping Wallpaper & style and Settings search intact.
 
 ### Optional: Root with Magisk v31.1
