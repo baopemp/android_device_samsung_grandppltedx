@@ -748,7 +748,6 @@ def configure_defconfig(kdir, tc_prefix, enable_oc=False):
         "--enable", "USB_NET_DRIVERS",
         "--enable", "USB_USBNET",
         "--enable", "USB_NET_CDCETHER",
-        "--enable", "USB_NET_CDC_NCM",
         "--enable", "USB_NET_AX8817X",
         "--enable", "USB_NET_AX88179_178A",
         "--enable", "USB_RTL8152",
