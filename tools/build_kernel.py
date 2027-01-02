@@ -738,13 +738,24 @@ def configure_defconfig(kdir, tc_prefix, enable_oc=False):
         "--disable", "DEFAULT_CFQ",
         "--enable", "DEFAULT_DEADLINE",
         "--set-str", "DEFAULT_IOSCHED", "deadline",
-        # Network stack & bufferbloat AQM
+        # Network stack, USB OTG Ethernet adapters & bufferbloat AQM
         "--enable", "TCP_CONG_WESTWOOD",
         "--enable", "TCP_CONG_CUBIC",
         "--enable", "TCP_CONG_HTCP",
         "--enable", "DEFAULT_WESTWOOD",
         "--set-str", "DEFAULT_TCP_CONG", "westwood",
         "--enable", "NET_SCH_FQ_CODEL",
+        "--enable", "USB_NET_DRIVERS",
+        "--enable", "USB_USBNET",
+        "--enable", "USB_NET_CDCETHER",
+        "--enable", "USB_NET_CDC_NCM",
+        "--enable", "USB_NET_AX8817X",
+        "--enable", "USB_NET_AX88179_178A",
+        "--enable", "USB_RTL8152",
+        "--enable", "USB_NET_DM9601",
+        "--enable", "USB_NET_SR9700",
+        "--enable", "USB_NET_MCS7830",
+        "--enable", "USB_NET_RNDIS_HOST",
         # Power-efficient workqueues & NEON hardware crypto
         "--enable", "WQ_POWER_EFFICIENT_DEFAULT",
         "--enable", "CRYPTO_SHA1_ARM",
@@ -788,6 +799,13 @@ def configure_defconfig(kdir, tc_prefix, enable_oc=False):
         "CONFIG_SECURITY_SELINUX_DEVELOP=y",
         "CONFIG_NETFILTER_XT_MATCH_SOCKET=y",
         "CONFIG_SCHED_AUTOGROUP=y",
+        "CONFIG_USB_USBNET=y",
+        "CONFIG_USB_NET_CDCETHER=y",
+        "CONFIG_USB_NET_AX8817X=y",
+        "CONFIG_USB_RTL8152=y",
+        "CONFIG_USB_NET_DM9601=y",
+        "CONFIG_USB_NET_SR9700=y",
+        "CONFIG_USB_NET_RNDIS_HOST=y",
     ]
     missing = [r for r in required if r not in final_cfg]
     if missing:

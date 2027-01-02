@@ -5,3 +5,4 @@ genfscon sysfs /devices/battery/power_supply u:object_r:sysfs_batteryinfo:s0
 genfscon sysfs /devices/virtual/sensors u:object_r:sysfs_sensors:s0
 genfscon sysfs /devices/virtual/input u:object_r:sysfs_sensors:s0
 genfscon sysfs /devices/virtual/BOOT u:object_r:sysfs_mtk_boot:s0
+genfscon sysfs /devices/virtual/camera/flash u:object_r:sysfs_leds:s0

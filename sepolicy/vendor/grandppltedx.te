@@ -1,6 +1,11 @@
-# Mali-T720 GED & GPU OPP control
+# Mali-T720 GED, GPU OPP & framebuffer HWC
 allow { appdomain surfaceflinger hal_graphics_composer_default } proc_ged:file rw_file_perms;
 allow hal_graphics_composer_default proc_gpufreq:file rw_file_perms;
+allow hal_graphics_composer_default graphics_device:chr_file rw_file_perms;
+
+# NVDATA / EFS calibration & BT MAC access
+allow { rild hal_audio_default hal_bluetooth_default } efs_file:dir r_dir_perms;
+allow { rild hal_audio_default hal_bluetooth_default } efs_file:file r_file_perms;
 
 # MT6737T Sensors HAL (BMA254 & STK3013)
 allow hal_sensors_default sysfs_sensors:dir r_dir_perms;
@@ -24,8 +29,9 @@ allow system_app fm_device:chr_file rw_file_perms;
 allow rild mtk_modem_device:chr_file rw_file_perms;
 allow rild self:capability dac_override;
 
-# MT6737T Camera, OMX VPU & MDP
+# MT6737T Camera, Flash Torch, OMX VPU & MDP
 allow hal_camera_default { mtk_camera_device mtk_media_device }:chr_file rw_file_perms;
+allow hal_camera_default sysfs_leds:file rw_file_perms;
 allow mediacodec mtk_media_device:chr_file rw_file_perms;
 
 # MT6627 WCN (Bluetooth, GNSS, Wi-Fi)
